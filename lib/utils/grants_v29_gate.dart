@@ -9,7 +9,8 @@ class GrantsV29Gate {
     required AclEngineMode engineMode,
     required String serverVersion,
   }) {
-    return engineMode == AclEngineMode.grantsV29 &&
+    return (engineMode == AclEngineMode.grantsV29 ||
+            engineMode == AclEngineMode.tagless) &&
         VersionInfo.checkVersionAtLeast(serverVersion, '0.29.0');
   }
 }

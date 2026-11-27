@@ -30,6 +30,7 @@ import 'package:headscalemanager/widgets/acl/acl_workflow_guide.dart';
 import 'package:headscalemanager/screens/acl_puzzle_screen.dart';
 import 'package:headscalemanager/services/acl/hujson_comment_service.dart';
 import 'package:headscalemanager/services/acl/policy_orphan_cleaner.dart';
+import 'package:headscalemanager/services/acl/policy_infrastructure_builder.dart';
 import 'package:headscalemanager/services/acl/policy_preserver.dart';
 import 'package:headscalemanager/services/acl_parser_service.dart';
 import 'package:headscalemanager/services/security_service.dart';
@@ -204,8 +205,8 @@ class _AclScreenState extends State<AclScreen> {
     if (!_isComposerAvailable(provider)) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(isFr
-            ? 'Composeur disponible uniquement en mode Grants V29 (Headscale ≥ 0.29).'
-            : 'Composer available only in Grants V29 mode (Headscale ≥ 0.29).'),
+            ? 'Composeur disponible uniquement en mode Grants V29 ou Sans Tags (Headscale ≥ 0.29).'
+            : 'Composer available only in Grants V29 or Tagless mode (Headscale ≥ 0.29).'),
       ));
       return;
     }
@@ -1134,11 +1135,21 @@ class _AclScreenState extends State<AclScreen> {
                         _selectedSourceNode = node;
                         _selectedDestinationNode = null;
                         if (node != null) {
-                          _destinationNodes = _allNodes
-                              .where((n) =>
-                                  n.getNormalizedOwner() !=
-                                  node.getNormalizedOwner())
-                              .toList();
+                          final srcOwner =
+                              PolicyInfrastructureBuilder.findOwnerUser(
+                                  node, _users);
+                          final srcKey = srcOwner?.id.isNotEmpty == true
+                              ? srcOwner!.id
+                              : node.getNormalizedOwner();
+                          _destinationNodes = _allNodes.where((n) {
+                            final dstOwner =
+                                PolicyInfrastructureBuilder.findOwnerUser(
+                                    n, _users);
+                            final dstKey = dstOwner?.id.isNotEmpty == true
+                                ? dstOwner!.id
+                                : n.getNormalizedOwner();
+                            return dstKey != srcKey;
+                          }).toList();
                         } else {
                           _destinationNodes = List.from(_allNodes);
                         }

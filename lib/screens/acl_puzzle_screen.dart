@@ -6,10 +6,12 @@ import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:headscalemanager/models/acl_engine_mode.dart';
 import 'package:headscalemanager/models/acl_puzzle_model.dart';
+import 'package:headscalemanager/models/version_info.dart';
 import 'package:headscalemanager/utils/json_utils.dart';
 import 'package:headscalemanager/services/acl_puzzle_service.dart';
 import 'package:headscalemanager/services/acl/acl_policy_orchestrator.dart';
 import 'package:headscalemanager/services/acl/hujson_comment_service.dart';
+import 'package:headscalemanager/services/acl/policy_infrastructure_builder.dart';
 import 'package:headscalemanager/services/acl/policy_preserver.dart';
 import 'package:headscalemanager/widgets/acl/policy_diff_dialog.dart';
 import 'package:headscalemanager/providers/app_provider.dart';
@@ -184,26 +186,62 @@ class _AclPuzzleScreenState extends State<AclPuzzleScreen> {
     }
   }
 
+  static bool _usesGrantsMode(AppProvider provider) {
+    return (provider.aclEngineMode == AclEngineMode.grantsV29 ||
+            provider.aclEngineMode == AclEngineMode.tagless) &&
+        VersionInfo.checkVersionAtLeast(provider.serverVersion, '0.29.0');
+  }
+
   void _buildAvailableEntities(bool isFr) {
     _availableEntities.clear();
 
     // 1. Groups & Tag Owners (Implicit from Users)
     for (var user in _users) {
+      final normUser = normalizeUserName(user.name);
       // Group Entity
       _availableEntities.add(PuzzleEntity(
-        id: 'group:${user.name}',
+        id: 'group:$normUser',
         type: PuzzleEntityType.group,
-        value: 'group:${user.name}',
-        displayLabel: isFr ? 'Groupe: ${user.name}' : 'Group: ${user.name}',
+        value: 'group:$normUser',
+        displayLabel: isFr ? 'Groupe: $normUser' : 'Group: $normUser',
       ));
 
       // User Tag Entity (e.g. tag:tom-client)
-      final normUser = normalizeUserName(user.name);
       _availableEntities.add(PuzzleEntity(
         id: 'tag:$normUser-client',
         type: PuzzleEntityType.tag,
         value: 'tag:$normUser-client',
         displayLabel: 'Tag: $normUser-client',
+      ));
+    }
+
+    // 1b. Appareils sans tag gérés (`host-<user>-<node>`)
+    final managedHosts = PolicyInfrastructureBuilder.buildManagedHosts(
+      users: _users,
+      nodes: _nodes,
+    );
+    final ipv4ToNode = <String, Node>{};
+    for (final node in _nodes) {
+      for (final rawIp in node.ipAddresses) {
+        final clean = rawIp.split('/').first.trim();
+        ipv4ToNode.putIfAbsent(clean, () => node);
+      }
+    }
+    for (final entry in managedHosts.entries) {
+      final alias = entry.key;
+      final node = ipv4ToNode[entry.value];
+      final ownerUser = node != null
+          ? PolicyInfrastructureBuilder.findOwnerUser(node, _users)
+          : null;
+      final ownerLabel = ownerUser?.name ?? node?.user ?? '';
+      final nodeLabel = node?.name ?? alias;
+      _availableEntities.add(PuzzleEntity(
+        id: 'host_$alias',
+        type: PuzzleEntityType.host,
+        value: alias,
+        displayLabel: isFr
+            ? 'Appareil : $nodeLabel ($ownerLabel)'
+            : 'Device: $nodeLabel ($ownerLabel)',
       ));
     }
 
@@ -347,7 +385,7 @@ class _AclPuzzleScreenState extends State<AclPuzzleScreen> {
     final finalPolicy = _puzzleService.convertPuzzleToJson(
       rules: _puzzleRules,
       basePolicy: basePolicy,
-      emitGrants: appProvider.aclEngineMode == AclEngineMode.grantsV29,
+      emitGrants: _usesGrantsMode(appProvider),
     );
 
     // 3. Collecter les noms des règles Puzzle -> commentaires // HuJSON
@@ -1535,7 +1573,7 @@ class _RuleEditorDialogState extends State<_RuleEditorDialog> {
   Widget build(BuildContext context) {
     final isFr = context.watch<AppProvider>().locale.languageCode == 'fr';
     final useGrants =
-        context.watch<AppProvider>().aclEngineMode == AclEngineMode.grantsV29;
+        _AclPuzzleScreenState._usesGrantsMode(context.watch<AppProvider>());
     final maxStep = useGrants ? 2 : 1;
 
     return SafeArea(
@@ -1604,11 +1642,7 @@ class _RuleEditorDialogState extends State<_RuleEditorDialog> {
                         sources: List.from(_selectedSources),
                         via: List.from(_selectedVia),
                         destinations: List.from(_selectedDestinations),
-                        isGrant: useGrants &&
-                            (_selectedVia.isNotEmpty ||
-                                _selectedDestinations.any((d) =>
-                                    d.type == PuzzleEntityType.internet ||
-                                    d.type == PuzzleEntityType.cidr)),
+                        isGrant: useGrants,
                       ));
                     } else {
                       setState(() => _currentStep++);
@@ -1662,6 +1696,8 @@ class _RuleEditorDialogState extends State<_RuleEditorDialog> {
         final isViaRouter =
             e.type == PuzzleEntityType.host && e.id.startsWith('router_');
         if (!isViaTag && !isViaRouter) continue;
+      } else {
+        if (e.id.startsWith('router_')) continue;
       }
 
       if (_currentStep == (useGrants ? 2 : 1) &&

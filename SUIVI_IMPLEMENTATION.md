@@ -48,7 +48,7 @@ L'ordre ci-dessous classe les plans **du risque de casse en production le plus f
 | **4.0** | [Sous-Plan 09-0 — Dépréciation $N-2$ & Diagnostic d'Alignement](file:///c:/Users/jeanv/Desktop/Projets/StudioProjects/headscaleManager/plan_action_09_0_deprecation_audit_et_alignement.md) | `2.5.0+165` | `feat/acl-09-0-deprecation-and-alignment` | Plan 11 | 🟢 Très Faible | ✅ Validé, Mergé & Test interne OK |
 | **4.A** | [Sous-Plan 09-A — Cœur Hybride & Résolution Simulateur/Graphe](file:///c:/Users/jeanv/Desktop/Projets/StudioProjects/headscaleManager/plan_action_09_A_coeur_hybride_et_groupes.md) | `2.5.1+166` | `feat/acl-09-a-hybrid-core` | Sous-Plan 09-0 | 🟢 Faible | ✅ Validé & Mergé |
 | **4.B** | [Sous-Plan 09-B — Stop Auto-Tagging & Centre de Bascule Guidée](file:///c:/Users/jeanv/Desktop/Projets/StudioProjects/headscaleManager/plan_action_09_B_arret_autotagging_et_assistant_bascule.md) | `2.5.2+169` | `feat/acl-09-b-stop-autotag-and-wizard` | Sous-Plan 09-A | 🟡 Faible-Moyen | ✅ Validé & Mergé *(Publication #1)* |
-| **4.C** | [Sous-Plan 09-C — Moteur `Sans Tags` & Constructeurs Manuels](file:///c:/Users/jeanv/Desktop/Projets/StudioProjects/headscaleManager/plan_action_09_C_moteur_tagless_et_constructeurs.md) | `2.6.0+170` | `feat/acl-09-c-tagless-and-builders` | Sous-Plan 09-B | 🟡 Moyen | 🔄 En cours (Lot 1/2) |
+| **4.C** | [Sous-Plan 09-C — Moteur `Sans Tags` & Constructeurs Manuels](file:///c:/Users/jeanv/Desktop/Projets/StudioProjects/headscaleManager/plan_action_09_C_moteur_tagless_et_constructeurs.md) | `2.6.0+170` | `feat/acl-09-c-tagless-and-builders` | Sous-Plan 09-B | 🟡 Moyen | 🧪 Prêt pour test interne |
 
 **Légende des statuts :** `⬜ À faire` • `🔄 En cours` • `🧪 En test interne` • `✅ Validé & Mergé` • `⏪ Rollback effectué`
 
@@ -90,12 +90,13 @@ L'ordre ci-dessous classe les plans **du risque de casse en production le plus f
 
 ### Étape 4.C — Sous-Plan 09-C (`feat/acl-09-c-tagless-and-builders` → `2.6.0+170`)
 - [x] **Lot 1 (`09-C.1`) — Moteur `Sans Tags` isolé & Sélecteur UI** : ajout de `AclEngineMode.tagless` + `TaglessAclGeneratorService` (`grants` sur $\ge 0.29$, `acls` sur $< 0.29$, `hosts`, `tagOwners` épuré aux tags actifs, tolérance hybride) sans toucher aux 3 moteurs existants + blocage de la popup/bascule auto `Grants V29` et du dialogue tags en mode `tagless` + UI `SettingsScreen`, `AclEngineBanner`, Parcours C, `AlignmentDiagnosticService` et 7 tests unitaires des 8 architectures ✅
-- [ ] **Lot 2 (`09-C.2`) — Adaptation des constructeurs manuels & `PolicyPreserver` sécurisé** :
+- [x] **Lot 2 (`09-C.2`) — Adaptation des constructeurs manuels & `PolicyPreserver` sécurisé** ✅ :
   - Composeur & Éditeur de Grants (`group:<user>`, `host-<user>-<node>`, routeurs sans tags `direct:<nodeId>`, préservation `uniqueSrc`, masquage `GrantsMigrationBanner` en `tagless`)
   - Vue Puzzle (normalisation `group:`, briques `host-<user>-<node>`, séparation `router_*` vs `host_*`, `isGrant: useGrants`, `emitGrants` en `tagless` $\ge 0.29$)
-  - Règles Spécifiques / Exceptions (`nodeBelongsToUser` + alias `host-`)
-  - Onglet Tailscale SSH (modèle rapide 1-clic `autogroup:member` $\rightarrow$ `autogroup:self`)
+  - Règles Spécifiques / Exceptions (`findOwnerUser` / `nodeBelongsToUser`)
+  - Onglet Tailscale SSH (modèle rapide 1-clic `autogroup:member` $\rightarrow$ `autogroup:self` + sélection `group:<user>` en `dst`)
   - `PolicyPreserver` sécurisé : hybridation avant `_hasValidRuleReferences`, remplacement tags morts (`0` nœud tagué), bascule auto routeur tiers passé sans tag avec **garde-fou anti-élargissement en cas de conflit multi-Exit-Node / multi-LAN CIDR**, et **filtre anti-doublon inter-moteurs strictement borné** (préservation 100 % des règles avec ports/protocoles/IPs ou inter-utilisateurs)
+  - 7 tests unitaires dédiés dans `test/services/acl/tagless_builders_and_preserver_test.dart` (`flutter analyze` 0 issue, 100 % tests passés) ✅
 - [ ] **Point de contrôle 4.C (Validation avant Publication publique #2)** : `flutter analyze` (0 issue) • Tests unitaires `tagless_acl_generator_test.dart` (8 architectures vérifiées par `AclParserService`) • Tests réels non destructifs sur appareil (non-régression `Grants V29`, Diff à blanc `Sans Tags`, Composeur, Puzzle et SSH)
 
 ---

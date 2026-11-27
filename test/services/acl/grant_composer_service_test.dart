@@ -34,13 +34,27 @@ Node _node({
 
 void main() {
   group('GrantsV29Gate', () {
-    test('available only for grantsV29 on 0.29+', () {
+    test('available for grantsV29 and tagless on 0.29+, blocked on standard or < 0.29', () {
       expect(
         GrantsV29Gate.isAvailable(
           engineMode: AclEngineMode.grantsV29,
           serverVersion: '0.29.0',
         ),
         isTrue,
+      );
+      expect(
+        GrantsV29Gate.isAvailable(
+          engineMode: AclEngineMode.tagless,
+          serverVersion: '0.29.2',
+        ),
+        isTrue,
+      );
+      expect(
+        GrantsV29Gate.isAvailable(
+          engineMode: AclEngineMode.tagless,
+          serverVersion: '0.28.0',
+        ),
+        isFalse,
       );
       expect(
         GrantsV29Gate.isAvailable(

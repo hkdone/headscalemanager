@@ -4,6 +4,7 @@ import 'package:headscalemanager/models/node.dart';
 import 'package:headscalemanager/models/user.dart';
 import 'package:headscalemanager/services/acl/hujson_comment_service.dart';
 import 'package:headscalemanager/services/acl/policy_infrastructure_builder.dart';
+import 'package:headscalemanager/utils/ip_utils.dart';
 import 'package:headscalemanager/utils/json_utils.dart';
 import 'package:headscalemanager/utils/string_utils.dart';
 
@@ -161,15 +162,17 @@ class PolicyPreserver {
             .toSet()
         : null;
 
-    final hybridTagToGroup = (includeUntaggedNodes &&
+    final rewriteContext = (includeUntaggedNodes &&
             users.isNotEmpty &&
             nodes.isNotEmpty)
-        ? _buildHybridTagToGroupMap(
+        ? _HybridRewriteContext.build(
             users: users,
             nodes: nodes,
             declaredGroups: groups,
+            declaredTags: tagOwners,
           )
-        : const <String, String>{};
+        : null;
+    final hasUsersAndNodes = users.isNotEmpty && nodes.isNotEmpty;
 
     final extraGrants = <Map<String, dynamic>>[];
     final serverGrants = serverPolicy['grants'];
@@ -179,21 +182,47 @@ class PolicyPreserver {
         final grant = deepCopyMap(Map<String, dynamic>.from(raw));
         if (_isTaildriveGrant(grant)) continue;
         if (genGrantSet.contains(_canonicalJsonEncode(grant))) continue;
+
+        if (hasUsersAndNodes) {
+          final isDefaultIntra = _isDefaultIntraUserRule(
+            grant,
+            isGrant: true,
+            users: users,
+            nodes: nodes,
+          );
+          if (generatedGrants.isEmpty &&
+              generatedAcls.isNotEmpty &&
+              isDefaultIntra) {
+            continue;
+          }
+          if (generatedGrants.isNotEmpty &&
+              isDefaultIntra &&
+              rewriteContext != null &&
+              _hasDeadViaTag(grant, rewriteContext.activeNodeTags)) {
+            continue;
+          }
+        }
+
+        final rewritten = rewriteContext == null
+            ? grant
+            : _rewriteAndHybridizeRule(
+                grant,
+                rewriteContext,
+                isGrant: true,
+              );
+        if (genGrantSet.contains(_canonicalJsonEncode(rewritten))) continue;
         if (!_hasValidRuleReferences(
-          grant,
+          rewritten,
           declaredTags: tagOwners,
           declaredGroups: groups,
           includeVia: true,
         )) {
           continue;
         }
-        if (generatedGrants.any((g) => _isGrantSubsumedBy(grant, g))) {
+        if (generatedGrants.any((g) => _isGrantSubsumedBy(rewritten, g))) {
           continue;
         }
-        final hybridized = hybridTagToGroup.isEmpty
-            ? grant
-            : _hybridizeRule(grant, hybridTagToGroup, isGrant: true);
-        extraGrants.add(hybridized);
+        extraGrants.add(rewritten);
       }
     }
 
@@ -205,21 +234,38 @@ class PolicyPreserver {
         final acl = deepCopyMap(Map<String, dynamic>.from(raw));
         final sig = _canonicalJsonEncode(acl);
         if (genAclSet.contains(sig) || excludedAclSet.contains(sig)) continue;
+
+        if (hasUsersAndNodes &&
+            generatedGrants.isNotEmpty &&
+            _isDefaultIntraUserRule(
+              acl,
+              isGrant: false,
+              users: users,
+              nodes: nodes,
+            )) {
+          continue;
+        }
+
+        final rewritten = rewriteContext == null
+            ? acl
+            : _rewriteAndHybridizeRule(
+                acl,
+                rewriteContext,
+                isGrant: false,
+              );
+        if (genAclSet.contains(_canonicalJsonEncode(rewritten))) continue;
         if (!_hasValidRuleReferences(
-          acl,
+          rewritten,
           declaredTags: tagOwners,
           declaredGroups: groups,
           includeVia: false,
         )) {
           continue;
         }
-        if (generatedAcls.any((a) => _isAclSubsumedBy(acl, a))) {
+        if (generatedAcls.any((a) => _isAclSubsumedBy(rewritten, a))) {
           continue;
         }
-        final hybridized = hybridTagToGroup.isEmpty
-            ? acl
-            : _hybridizeRule(acl, hybridTagToGroup, isGrant: false);
-        extraAcls.add(hybridized);
+        extraAcls.add(rewritten);
       }
     }
 
@@ -614,60 +660,182 @@ class PolicyPreserver {
     });
   }
 
-  static Map<String, String> _buildHybridTagToGroupMap({
-    required List<User> users,
-    required List<Node> nodes,
-    required Set<String>? declaredGroups,
-  }) {
-    final mapping = <String, String>{};
-    for (final user in users) {
-      final userNodes = nodes.where(
-        (n) => PolicyInfrastructureBuilder.nodeBelongsToUser(n, user),
-      );
-      if (!userNodes.any((n) => n.tags.isEmpty)) continue;
-
-      final groupName = 'group:${normalizeUserName(user.name)}';
-      if (declaredGroups != null && !declaredGroups.contains(groupName)) {
-        continue;
-      }
-
-      for (final norm
-          in PolicyInfrastructureBuilder.candidateNormalizedNames(user)) {
-        mapping['tag:$norm-client'] = groupName;
-      }
-    }
-    return mapping;
+  static bool _hasDeadViaTag(
+    Map<String, dynamic> grant,
+    Set<String> activeNodeTags,
+  ) {
+    final via = grant['via'];
+    if (via is! List || via.isEmpty) return false;
+    return via.any((v) => !activeNodeTags.contains(v.toString()));
   }
 
-  static Map<String, dynamic> _hybridizeRule(
+  static bool _isDefaultIntraUserRule(
+    Map<String, dynamic> rule, {
+    required bool isGrant,
+    required List<User> users,
+    required List<Node> nodes,
+  }) {
+    if (isGrant) {
+      if (rule['app'] != null) return false;
+      final ip = (rule['ip'] as List?)?.map((e) => e.toString()).toList();
+      if (ip == null || ip.length != 1 || ip.first != '*') return false;
+    } else {
+      if (rule['action'] != 'accept') return false;
+      final proto = (rule['proto'] ?? 'any').toString();
+      if (proto != 'any') return false;
+    }
+
+    final srcList = (rule['src'] as List?)?.map((e) => e.toString()).toList();
+    final dstList = (rule['dst'] as List?)?.map((e) => e.toString()).toList();
+    if (srcList == null ||
+        srcList.isEmpty ||
+        dstList == null ||
+        dstList.isEmpty) {
+      return false;
+    }
+
+    String? singleOwnerId;
+    bool claimOwner(String ownerId) {
+      if (singleOwnerId == null) {
+        singleOwnerId = ownerId;
+        return true;
+      }
+      return singleOwnerId == ownerId;
+    }
+
+    String? ownerIdForToken(String token) {
+      for (final user in users) {
+        final groupName = 'group:${normalizeUserName(user.name)}';
+        if (token == groupName) return user.id;
+        for (final norm
+            in PolicyInfrastructureBuilder.candidateNormalizedNames(user)) {
+          if (token == 'tag:$norm-client' ||
+              token == 'tag:$norm-exit-node' ||
+              token == 'tag:$norm-lan-sharer' ||
+              token.startsWith('tag:$norm-client;')) {
+            return user.id;
+          }
+        }
+      }
+      return null;
+    }
+
+    for (final src in srcList) {
+      final ownerId = ownerIdForToken(src);
+      if (ownerId == null || !claimOwner(ownerId)) return false;
+    }
+
+    if (singleOwnerId == null) return false;
+    final ownerUser = users.firstWhere((u) => u.id == singleOwnerId);
+    final ownerLanRoutes = nodes
+        .where((n) => PolicyInfrastructureBuilder.nodeBelongsToUser(n, ownerUser))
+        .expand((n) => n.sharedRoutes)
+        .where((r) => r != '0.0.0.0/0' && r != '::/0')
+        .toSet();
+
+    for (final rawDst in dstList) {
+      if (isGrant) {
+        if (rawDst == 'autogroup:internet') continue;
+        if (ownerLanRoutes.contains(rawDst)) continue;
+        final ownerId = ownerIdForToken(rawDst);
+        if (ownerId == null || !claimOwner(ownerId)) return false;
+      } else {
+        if (!rawDst.endsWith(':*')) return false;
+        final baseDst = rawDst.substring(0, rawDst.length - 2);
+        if (baseDst == 'autogroup:internet') continue;
+        if (ownerLanRoutes.contains(baseDst)) continue;
+        final ownerId = ownerIdForToken(baseDst);
+        if (ownerId == null || !claimOwner(ownerId)) return false;
+      }
+    }
+
+    if (isGrant && rule['via'] is List) {
+      for (final rawVia in (rule['via'] as List)) {
+        final ownerId = ownerIdForToken(rawVia.toString());
+        if (ownerId == null || !claimOwner(ownerId)) return false;
+      }
+    }
+
+    return true;
+  }
+
+  static Map<String, dynamic> _rewriteAndHybridizeRule(
     Map<String, dynamic> rule,
-    Map<String, String> tagToGroup, {
+    _HybridRewriteContext ctx, {
     required bool isGrant,
   }) {
     final copy = deepCopyMap(rule);
 
-    void expandList(dynamic listObj, {required bool hasPortSuffix}) {
+    void rewriteList(dynamic listObj, {required bool hasPortSuffix}) {
       if (listObj is! List) return;
-      final additions = <String>[];
+      final updated = <String>[];
       for (final raw in listObj) {
         final item = raw.toString();
         final baseTag = hasPortSuffix ? _stripAclPort(item) : item;
         final cleanTag = baseTag.split(';').first;
-        final group = tagToGroup[cleanTag];
-        if (group == null) continue;
+        final portSuffix = hasPortSuffix && item.length > baseTag.length
+            ? item.substring(baseTag.length)
+            : '';
 
-        final candidate = hasPortSuffix && item.length > baseTag.length
-            ? '$group${item.substring(baseTag.length)}'
-            : group;
-        if (!listObj.contains(candidate) && !additions.contains(candidate)) {
-          additions.add(candidate);
+        final replaceGroup = ctx.replaceTagToGroup[cleanTag];
+        if (replaceGroup != null) {
+          final candidate = '$replaceGroup$portSuffix';
+          if (!updated.contains(candidate)) {
+            updated.add(candidate);
+          }
+          continue;
+        }
+
+        if (!updated.contains(item)) {
+          updated.add(item);
+        }
+        final addGroup = ctx.hybridAddTagToGroup[cleanTag];
+        if (addGroup != null) {
+          final candidate = '$addGroup$portSuffix';
+          if (!updated.contains(candidate)) {
+            updated.add(candidate);
+          }
         }
       }
-      listObj.addAll(additions);
+      listObj
+        ..clear()
+        ..addAll(updated);
     }
 
-    expandList(copy['src'], hasPortSuffix: false);
-    expandList(copy['dst'], hasPortSuffix: !isGrant);
+    rewriteList(copy['src'], hasPortSuffix: false);
+    rewriteList(copy['dst'], hasPortSuffix: !isGrant);
+
+    if (isGrant && copy['via'] is List) {
+      final dstList = (copy['dst'] as List?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const <String>[];
+      final rawViaList = List<dynamic>.from(copy['via'] as List);
+      final keptVia = <String>[];
+
+      for (final rawVia in rawViaList) {
+        final viaTag = rawVia.toString();
+        if (ctx.activeNodeTags.contains(viaTag)) {
+          keptVia.add(viaTag);
+          continue;
+        }
+
+        final canSafelyDrop = ctx.canSafelyDropDeadVia(
+          viaTag: viaTag,
+          dstList: dstList,
+        );
+        if (!canSafelyDrop) {
+          keptVia.add(viaTag);
+        }
+      }
+
+      if (keptVia.isEmpty) {
+        copy.remove('via');
+      } else {
+        copy['via'] = keptVia;
+      }
+    }
+
     return copy;
   }
 
@@ -685,5 +853,176 @@ class PolicyPreserver {
       return value.map(_canonicalizeValue).toList();
     }
     return value;
+  }
+}
+
+class _HybridRewriteContext {
+  final Map<String, String> hybridAddTagToGroup;
+  final Map<String, String> replaceTagToGroup;
+  final Set<String> activeNodeTags;
+  final Map<String, User> viaTagToUser;
+  final Map<String, List<Node>> nodesByUserId;
+  final Set<String> exitNodeOwnerKeys;
+  final Map<String, Set<String>> lanCidrOwnerKeys;
+
+  const _HybridRewriteContext({
+    required this.hybridAddTagToGroup,
+    required this.replaceTagToGroup,
+    required this.activeNodeTags,
+    required this.viaTagToUser,
+    required this.nodesByUserId,
+    required this.exitNodeOwnerKeys,
+    required this.lanCidrOwnerKeys,
+  });
+
+  static _HybridRewriteContext build({
+    required List<User> users,
+    required List<Node> nodes,
+    required Set<String>? declaredGroups,
+    Set<String>? declaredTags,
+  }) {
+    final hybridAdd = <String, String>{};
+    final replaceMap = <String, String>{};
+    final activeNodeTags = nodes.expand((n) => n.tags).toSet();
+    final viaTagToUser = <String, User>{};
+    final nodesByUserId = <String, List<Node>>{};
+
+    for (final user in users) {
+      final userNodes = nodes
+          .where((n) => PolicyInfrastructureBuilder.nodeBelongsToUser(n, user))
+          .toList();
+      nodesByUserId[user.id] = userNodes;
+
+      final candidates =
+          PolicyInfrastructureBuilder.candidateNormalizedNames(user);
+      for (final norm in candidates) {
+        viaTagToUser['tag:$norm-exit-node'] = user;
+        viaTagToUser['tag:$norm-lan-sharer'] = user;
+        viaTagToUser['tag:$norm-client;exit-node'] = user;
+        viaTagToUser['tag:$norm-client;lan-sharer'] = user;
+      }
+
+      final hasTagged = userNodes.any((n) => n.tags.isNotEmpty);
+      final hasUntagged = userNodes.any((n) => n.tags.isEmpty);
+      if (!hasUntagged) continue;
+
+      final groupName = 'group:${normalizeUserName(user.name)}';
+      if (declaredGroups != null && !declaredGroups.contains(groupName)) {
+        continue;
+      }
+
+      for (final norm in candidates) {
+        final clientTag = 'tag:$norm-client';
+        if (hasTagged || (declaredTags?.contains(clientTag) ?? false)) {
+          hybridAdd[clientTag] = groupName;
+        } else {
+          replaceMap[clientTag] = groupName;
+        }
+
+        for (final roleTag in [
+          'tag:$norm-exit-node',
+          'tag:$norm-lan-sharer',
+        ]) {
+          if (!hasTagged && !(declaredTags?.contains(roleTag) ?? false)) {
+            replaceMap[roleTag] = groupName;
+          }
+        }
+      }
+    }
+
+    final exitNodeOwnerKeys = <String>{};
+    final lanCidrOwnerKeys = <String, Set<String>>{};
+
+    for (final node in nodes) {
+      final ownerUser = PolicyInfrastructureBuilder.findOwnerUser(node, users);
+      final ownerKey = ownerUser != null && ownerUser.id.isNotEmpty
+          ? ownerUser.id
+          : node.getNormalizedOwner();
+
+      if (node.isExitNode ||
+          node.sharedRoutes.contains('0.0.0.0/0') ||
+          node.sharedRoutes.contains('::/0')) {
+        exitNodeOwnerKeys.add(ownerKey);
+      }
+
+      for (final route in node.sharedRoutes) {
+        if (route == '0.0.0.0/0' || route == '::/0') continue;
+        lanCidrOwnerKeys.putIfAbsent(route, () => <String>{}).add(ownerKey);
+      }
+    }
+
+    return _HybridRewriteContext(
+      hybridAddTagToGroup: hybridAdd,
+      replaceTagToGroup: replaceMap,
+      activeNodeTags: activeNodeTags,
+      viaTagToUser: viaTagToUser,
+      nodesByUserId: nodesByUserId,
+      exitNodeOwnerKeys: exitNodeOwnerKeys,
+      lanCidrOwnerKeys: lanCidrOwnerKeys,
+    );
+  }
+
+  User? _findViaOwner(String viaTag) {
+    final direct = viaTagToUser[viaTag];
+    if (direct != null) return direct;
+    final base = viaTag.split(';').first;
+    return viaTagToUser[base];
+  }
+
+  bool canSafelyDropDeadVia({
+    required String viaTag,
+    required List<String> dstList,
+  }) {
+    if (dstList.isEmpty) return false;
+    final owner = _findViaOwner(viaTag);
+    if (owner == null) return false;
+
+    final ownerNodes = nodesByUserId[owner.id] ?? const <Node>[];
+    final ownerUntaggedNodes = ownerNodes.where((n) => n.tags.isEmpty).toList();
+    if (ownerUntaggedNodes.isEmpty) return false;
+
+    final isExitVia =
+        viaTag.endsWith('-exit-node') || viaTag.contains(';exit-node');
+    final isLanVia =
+        viaTag.endsWith('-lan-sharer') || viaTag.contains(';lan-sharer');
+
+    if (isExitVia &&
+        dstList.length == 1 &&
+        dstList.first == 'autogroup:internet') {
+      final ownerHasUntaggedExit = ownerUntaggedNodes.any((n) =>
+          n.isExitNode ||
+          n.sharedRoutes.contains('0.0.0.0/0') ||
+          n.sharedRoutes.contains('::/0'));
+      return ownerHasUntaggedExit && exitNodeOwnerKeys.length <= 1;
+    }
+
+    if (isLanVia) {
+      final ownerUntaggedLanRoutes = ownerUntaggedNodes
+          .expand((n) => n.sharedRoutes)
+          .where((r) => r != '0.0.0.0/0' && r != '::/0')
+          .toSet();
+      if (ownerUntaggedLanRoutes.isEmpty) return false;
+
+      for (final dst in dstList) {
+        String? matchedCidr;
+        if (ownerUntaggedLanRoutes.contains(dst)) {
+          matchedCidr = dst;
+        } else {
+          for (final cidr in ownerUntaggedLanRoutes) {
+            if (IpUtils.isIpInSubnet(dst, cidr)) {
+              matchedCidr = cidr;
+              break;
+            }
+          }
+        }
+        if (matchedCidr == null) return false;
+        if ((lanCidrOwnerKeys[matchedCidr]?.length ?? 0) > 1) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    return false;
   }
 }

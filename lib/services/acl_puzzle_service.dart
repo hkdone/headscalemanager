@@ -91,11 +91,20 @@ class AclPuzzleService {
       if (seen.add(rule.signature)) rules.add(rule);
     }
 
+    final hostsMap = jsonPolicy['hosts'] is Map
+        ? Map<String, dynamic>.from(jsonPolicy['hosts'] as Map)
+        : null;
+
     final acls = jsonPolicy['acls'];
     if (acls is List) {
       for (var acl in acls) {
         if (acl is! Map<String, dynamic>) continue;
-        final parsed = _parseAclRule(acl, availableEntities, ruleComments);
+        final parsed = _parseAclRule(
+          acl,
+          availableEntities,
+          ruleComments,
+          hostsMap: hostsMap,
+        );
         if (parsed != null) addRule(parsed);
       }
     }
@@ -106,7 +115,12 @@ class AclPuzzleService {
         if (grant is! Map<String, dynamic>) continue;
         if (grant['app'] != null) continue;
         if (!grant.containsKey('ip')) continue;
-        final parsed = _parseGrantRule(grant, availableEntities, ruleComments);
+        final parsed = _parseGrantRule(
+          grant,
+          availableEntities,
+          ruleComments,
+          hostsMap: hostsMap,
+        );
         if (parsed != null) addRule(parsed);
       }
     }
@@ -117,16 +131,18 @@ class AclPuzzleService {
   PuzzleRule? _parseAclRule(
     Map<String, dynamic> acl,
     List<PuzzleEntity> availableEntities,
-    Map<String, String> ruleComments,
-  ) {
+    Map<String, String> ruleComments, {
+    Map<String, dynamic>? hostsMap,
+  }) {
     final action = acl['action']?.toString() ?? 'accept';
     final srcList = acl['src'];
     final dstList = acl['dst'];
     if (srcList is! List || dstList is! List) return null;
 
     final temp = PuzzleRule(
-      sources: _mapEntities(srcList, availableEntities),
-      destinations: _mapDestinations(dstList, availableEntities),
+      sources: _mapEntities(srcList, availableEntities, hostsMap: hostsMap),
+      destinations:
+          _mapDestinations(dstList, availableEntities, hostsMap: hostsMap),
       action: action,
       isGrant: false,
     );
@@ -145,19 +161,25 @@ class AclPuzzleService {
   PuzzleRule? _parseGrantRule(
     Map<String, dynamic> grant,
     List<PuzzleEntity> availableEntities,
-    Map<String, String> ruleComments,
-  ) {
+    Map<String, String> ruleComments, {
+    Map<String, dynamic>? hostsMap,
+  }) {
     final srcList = grant['src'];
     final dstList = grant['dst'];
     if (srcList is! List || dstList is! List) return null;
     final viaList = grant['via'];
 
     final temp = PuzzleRule(
-      sources: _mapEntities(srcList, availableEntities),
+      sources: _mapEntities(srcList, availableEntities, hostsMap: hostsMap),
       via: viaList is List
-          ? _mapEntities(viaList, availableEntities)
+          ? _mapEntities(viaList, availableEntities, hostsMap: hostsMap)
           : const [],
-      destinations: _mapDestinations(dstList, availableEntities, stripPort: false),
+      destinations: _mapDestinations(
+        dstList,
+        availableEntities,
+        stripPort: false,
+        hostsMap: hostsMap,
+      ),
       isGrant: true,
     );
     final comment = ruleComments[temp.signature];
@@ -173,14 +195,17 @@ class AclPuzzleService {
   }
 
   List<PuzzleEntity> _mapEntities(
-      List<dynamic> values, List<PuzzleEntity> availableEntities) {
+    List<dynamic> values,
+    List<PuzzleEntity> availableEntities, {
+    Map<String, dynamic>? hostsMap,
+  }) {
     return values.map((item) {
       final str = item.toString();
       return availableEntities.firstWhere(
         (e) => e.value == str,
         orElse: () => PuzzleEntity(
           id: str,
-          type: _inferType(str),
+          type: _inferType(str, hostsMap: hostsMap),
           value: str,
           displayLabel: _formatLabel(str),
         ),
@@ -192,6 +217,7 @@ class AclPuzzleService {
     List<dynamic> values,
     List<PuzzleEntity> availableEntities, {
     bool stripPort = true,
+    Map<String, dynamic>? hostsMap,
   }) {
     return values.map((item) {
       var str = item.toString();
@@ -202,7 +228,7 @@ class AclPuzzleService {
         (e) => e.value == str,
         orElse: () => PuzzleEntity(
           id: str,
-          type: _inferType(str),
+          type: _inferType(str, hostsMap: hostsMap),
           value: str,
           displayLabel: _formatLabel(str),
         ),
@@ -210,13 +236,20 @@ class AclPuzzleService {
     }).toList();
   }
 
-  PuzzleEntityType _inferType(String value) {
+  PuzzleEntityType _inferType(
+    String value, {
+    Map<String, dynamic>? hostsMap,
+  }) {
     if (value.startsWith('group:')) return PuzzleEntityType.group;
     if (value.startsWith('tag:')) return PuzzleEntityType.tag;
     if (value.startsWith('autogroup:internet')) {
       return PuzzleEntityType.internet;
     }
     if (value.contains('/')) return PuzzleEntityType.cidr;
+    if (value.startsWith('host-') ||
+        (hostsMap != null && hostsMap.containsKey(value))) {
+      return PuzzleEntityType.host;
+    }
     if (RegExp(r'^\d+\.\d+\.\d+\.\d+$').hasMatch(value)) {
       return PuzzleEntityType.host;
     }

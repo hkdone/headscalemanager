@@ -27,12 +27,18 @@ class RouterNodeOption {
   final Node node;
   final String viaTag;
   final String roleLabel;
+  final String selectionKey;
+  final bool isTagless;
+  final String ownerNorm;
 
   const RouterNodeOption({
     required this.node,
     required this.viaTag,
     required this.roleLabel,
-  });
+    String? selectionKey,
+    this.isTagless = false,
+    this.ownerNorm = '',
+  }) : selectionKey = selectionKey ?? viaTag;
 }
 
 /// Construit et fusionne des grants réseau pour le composeur v2.1.
@@ -103,13 +109,22 @@ class GrantComposerService {
     return options;
   }
 
+  static String _resolveOwnerNorm(Node node, List<User> users) {
+    if (users.isNotEmpty) {
+      final owner = PolicyInfrastructureBuilder.findOwnerUser(node, users);
+      if (owner != null) return normalizeUserName(owner.name);
+    }
+    return node.getNormalizedOwner();
+  }
+
   static List<RouterNodeOption> routerOptions({
     required List<Node> nodes,
     required bool forExit,
+    List<User> users = const [],
   }) {
     final result = <RouterNodeOption>[];
     for (var node in nodes) {
-      final norm = node.getNormalizedOwner();
+      final norm = _resolveOwnerNorm(node, users);
       final stdLan = lanSharerTagForUser(norm);
       final stdExit = exitNodeTagForUser(norm);
 
@@ -119,7 +134,7 @@ class GrantComposerService {
           viaTag = stdExit;
         } else {
           for (var t in node.tags) {
-            if (t.contains(';exit-node')) {
+            if (t.contains(';exit-node') || t.endsWith('-exit-node')) {
               viaTag = t;
               break;
             }
@@ -130,6 +145,16 @@ class GrantComposerService {
             node: node,
             viaTag: viaTag,
             roleLabel: 'Exit',
+            ownerNorm: norm,
+          ));
+        } else if (node.tags.isEmpty && node.isExitNode) {
+          result.add(RouterNodeOption(
+            node: node,
+            viaTag: '',
+            roleLabel: 'Exit (sans tag)',
+            selectionKey: 'direct:${node.id}',
+            isTagless: true,
+            ownerNorm: norm,
           ));
         }
       } else {
@@ -138,7 +163,7 @@ class GrantComposerService {
           viaTag = stdLan;
         } else {
           for (var t in node.tags) {
-            if (t.contains(';lan-sharer')) {
+            if (t.contains(';lan-sharer') || t.endsWith('-lan-sharer')) {
               viaTag = t;
               break;
             }
@@ -152,6 +177,16 @@ class GrantComposerService {
             node: node,
             viaTag: viaTag,
             roleLabel: 'LAN',
+            ownerNorm: norm,
+          ));
+        } else if (node.tags.isEmpty && hasLanRoute) {
+          result.add(RouterNodeOption(
+            node: node,
+            viaTag: '',
+            roleLabel: 'LAN (sans tag)',
+            selectionKey: 'direct:${node.id}',
+            isTagless: true,
+            ownerNorm: norm,
           ));
         }
       }
@@ -162,6 +197,7 @@ class GrantComposerService {
   static List<GrantComposerOption> destinationOptions({
     required List<Node> nodes,
     required GrantComposerTemplate template,
+    List<User> users = const [],
     String? restrictToOwnerNorm,
   }) {
     final options = <GrantComposerOption>[];
@@ -178,7 +214,7 @@ class GrantComposerService {
     if (template == GrantComposerTemplate.intraFleet) {
       final seenValues = <String>{};
       for (var node in nodes) {
-        final norm = node.getNormalizedOwner();
+        final norm = _resolveOwnerNorm(node, users);
         if (restrictToOwnerNorm != null && norm != restrictToOwnerNorm) {
           continue;
         }
@@ -200,17 +236,50 @@ class GrantComposerService {
           }
         }
       }
+      final managedHosts = PolicyInfrastructureBuilder.buildManagedHosts(
+        users: users,
+        nodes: nodes,
+      );
+      for (final entry in managedHosts.entries) {
+        if (restrictToOwnerNorm != null &&
+            !entry.key.startsWith('host-$restrictToOwnerNorm-')) {
+          continue;
+        }
+        if (seenValues.add(entry.key)) {
+          options.add(GrantComposerOption(
+            value: entry.key,
+            label: entry.key,
+            subtitle: entry.value,
+          ));
+        }
+      }
       return options;
     }
 
     if (template == GrantComposerTemplate.targetedIp) {
+      final seenValues = <String>{};
+      final managedHosts = PolicyInfrastructureBuilder.buildManagedHosts(
+        users: users,
+        nodes: nodes,
+      );
+      for (final entry in managedHosts.entries) {
+        if (seenValues.add(entry.key)) {
+          options.add(GrantComposerOption(
+            value: entry.key,
+            label: entry.key,
+            subtitle: entry.value,
+          ));
+        }
+      }
       for (var node in nodes) {
         for (var ip in node.ipAddresses) {
-          options.add(GrantComposerOption(
-            value: ip,
-            label: ip,
-            subtitle: node.name,
-          ));
+          if (seenValues.add(ip)) {
+            options.add(GrantComposerOption(
+              value: ip,
+              label: ip,
+              subtitle: node.name,
+            ));
+          }
         }
       }
       return options;
@@ -219,8 +288,8 @@ class GrantComposerService {
     // LAN — subnets from nodes (optionally filtered by router owner)
     final routes = <String>{};
     for (var node in nodes) {
-      if (restrictToOwnerNorm != null &&
-          node.getNormalizedOwner() != restrictToOwnerNorm) {
+      final norm = _resolveOwnerNorm(node, users);
+      if (restrictToOwnerNorm != null && norm != restrictToOwnerNorm) {
         continue;
       }
       for (var route in node.sharedRoutes) {

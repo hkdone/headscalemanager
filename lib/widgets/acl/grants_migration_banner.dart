@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:headscalemanager/models/acl_engine_mode.dart';
 import 'package:headscalemanager/providers/app_provider.dart';
 import 'package:headscalemanager/utils/grants_v29_gate.dart';
 import 'package:provider/provider.dart';
@@ -35,10 +36,11 @@ class _GrantsMigrationBannerState extends State<GrantsMigrationBanner> {
     final serverId = provider.activeServer?.id;
     if (serverId == null) return;
 
-    if (!GrantsV29Gate.isAvailable(
-      engineMode: provider.aclEngineMode,
-      serverVersion: provider.serverVersion,
-    )) {
+    if (provider.aclEngineMode != AclEngineMode.grantsV29 ||
+        !GrantsV29Gate.isAvailable(
+          engineMode: provider.aclEngineMode,
+          serverVersion: provider.serverVersion,
+        )) {
       return;
     }
 

@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:headscalemanager/models/node.dart';
 import 'package:headscalemanager/models/user.dart';
 import 'package:headscalemanager/services/acl/grant_composer_service.dart';
+import 'package:headscalemanager/services/acl/policy_infrastructure_builder.dart';
+import 'package:headscalemanager/utils/string_utils.dart';
 
 /// Composeur guidé de grants réseau (Headscale 0.29+, moteur Grants V29).
 class GrantComposerSheet extends StatefulWidget {
@@ -53,6 +55,8 @@ class _GrantComposerSheetState extends State<GrantComposerSheet> {
   GrantComposerTemplate _template = GrantComposerTemplate.lanAccess;
   final Set<String> _selectedSrc = {};
   String? _selectedVia;
+  String? _selectedRouterKey;
+  String? _selectedRouterOwnerNorm;
   final Set<String> _selectedDst = {};
   String _targetIp = '';
   bool _isExceptionAcl = false;
@@ -69,18 +73,41 @@ class _GrantComposerSheetState extends State<GrantComposerSheet> {
   }
 
   void _applyPrefilledRouter(Node node) {
-    final norm = node.getNormalizedOwner();
+    final owner = widget.users.isNotEmpty
+        ? PolicyInfrastructureBuilder.findOwnerUser(node, widget.users)
+        : null;
+    final norm = owner != null
+        ? normalizeUserName(owner.name)
+        : node.getNormalizedOwner();
     final lanTag = GrantComposerService.lanSharerTagForUser(norm);
     final exitTag = GrantComposerService.exitNodeTagForUser(norm);
     if (node.isExitNode && node.tags.contains(exitTag)) {
       _template = GrantComposerTemplate.internetExit;
       _selectedVia = exitTag;
+      _selectedRouterKey = exitTag;
+      _selectedRouterOwnerNorm = norm;
+    } else if (node.isExitNode && node.tags.isEmpty) {
+      _template = GrantComposerTemplate.internetExit;
+      _selectedVia = null;
+      _selectedRouterKey = 'direct:${node.id}';
+      _selectedRouterOwnerNorm = norm;
     } else if (node.sharedRoutes.any((r) => r != '0.0.0.0/0' && r != '::/0')) {
       _template = GrantComposerTemplate.lanAccess;
-      if (node.tags.contains(lanTag)) _selectedVia = lanTag;
+      if (node.tags.contains(lanTag)) {
+        _selectedVia = lanTag;
+        _selectedRouterKey = lanTag;
+      } else if (node.tags.isEmpty) {
+        _selectedVia = null;
+        _selectedRouterKey = 'direct:${node.id}';
+      }
+      _selectedRouterOwnerNorm = norm;
     }
     final clientTag = GrantComposerService.clientTagForUser(norm);
-    if (node.tags.contains(clientTag)) _selectedSrc.add(clientTag);
+    if (node.tags.contains(clientTag)) {
+      _selectedSrc.add(clientTag);
+    } else if (node.tags.isEmpty && norm.isNotEmpty) {
+      _selectedSrc.add('group:$norm');
+    }
   }
 
   int get _maxStep => _isExceptionAcl ? 3 : 4;
@@ -134,6 +161,10 @@ class _GrantComposerSheetState extends State<GrantComposerSheet> {
   }
 
   String? _routerOwnerNorm() {
+    if (_selectedRouterOwnerNorm != null &&
+        _selectedRouterOwnerNorm!.isNotEmpty) {
+      return _selectedRouterOwnerNorm;
+    }
     if (_selectedVia == null) return null;
     for (var node in widget.nodes) {
       final norm = node.getNormalizedOwner();
@@ -153,14 +184,17 @@ class _GrantComposerSheetState extends State<GrantComposerSheet> {
     }
 
     if (_selectedSrc.isEmpty || _selectedDst.isEmpty) return null;
-    if (_needsVia && (_selectedVia == null || _selectedVia!.isEmpty)) {
+    if (_needsVia &&
+        (_selectedRouterKey == null || _selectedRouterKey!.isEmpty)) {
       return null;
     }
 
     return GrantComposerService.buildNetworkGrant(
       src: _selectedSrc.toList()..sort(),
       dst: _selectedDst.toList()..sort(),
-      via: _needsVia && _selectedVia != null ? [_selectedVia!] : const [],
+      via: _needsVia && _selectedVia != null && _selectedVia!.isNotEmpty
+          ? [_selectedVia!]
+          : const [],
     );
   }
 
@@ -191,7 +225,7 @@ class _GrantComposerSheetState extends State<GrantComposerSheet> {
           return _selectedDst.isNotEmpty;
         }
         if (!_needsVia) return true;
-        return _selectedVia != null;
+        return _selectedRouterKey != null;
       case 3:
         if (_isExceptionAcl) return _buildResult() != null;
         if (_template == GrantComposerTemplate.targetedIp) {
@@ -315,6 +349,8 @@ class _GrantComposerSheetState extends State<GrantComposerSheet> {
                 _template = t;
                 _selectedDst.clear();
                 _selectedVia = null;
+                _selectedRouterKey = null;
+                _selectedRouterOwnerNorm = null;
               }),
             ),
           );
@@ -346,6 +382,7 @@ class _GrantComposerSheetState extends State<GrantComposerSheet> {
     final routers = GrantComposerService.routerOptions(
       nodes: widget.nodes,
       forExit: forExit,
+      users: widget.users,
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -357,24 +394,33 @@ class _GrantComposerSheetState extends State<GrantComposerSheet> {
         const SizedBox(height: 8),
         if (routers.isEmpty)
           Text(widget.isFr
-              ? 'Aucun routeur tagué trouvé (lan-sharer ou exit-node).'
-              : 'No tagged router found (lan-sharer or exit-node).')
+              ? 'Aucun routeur trouvé (Exit Node ou partage LAN).'
+              : 'No router found (Exit Node or LAN sharer).')
         else
           ...routers.map((r) {
-            final selected = _selectedVia == r.viaTag;
+            final selected = _selectedRouterKey == r.selectionKey;
+            final subtitle = r.isTagless
+                ? (widget.isFr
+                    ? '${r.roleLabel} • Routage direct sans via'
+                    : '${r.roleLabel} • Direct routing without via')
+                : '${r.roleLabel} • ${r.viaTag}';
             return Card(
               child: ListTile(
                 leading: Icon(
                   forExit ? Icons.public : Icons.router,
-                  color: Colors.purple,
+                  color: r.isTagless ? Colors.teal : Colors.purple,
                 ),
                 title: Text(r.node.name),
-                subtitle: Text('${r.roleLabel} • ${r.viaTag}'),
+                subtitle: Text(subtitle),
                 trailing: selected
                     ? Icon(Icons.check_circle,
                         color: Theme.of(context).colorScheme.primary)
                     : null,
-                onTap: () => setState(() => _selectedVia = r.viaTag),
+                onTap: () => setState(() {
+                  _selectedRouterKey = r.selectionKey;
+                  _selectedVia = r.isTagless ? null : r.viaTag;
+                  _selectedRouterOwnerNorm = r.ownerNorm;
+                }),
               ),
             );
           }),
@@ -411,6 +457,7 @@ class _GrantComposerSheetState extends State<GrantComposerSheet> {
           ...GrantComposerService.destinationOptions(
             nodes: widget.nodes,
             template: _template,
+            users: widget.users,
           ).map((o) => _destTile(o)),
         ],
       );
@@ -420,10 +467,12 @@ class _GrantComposerSheetState extends State<GrantComposerSheet> {
         ? GrantComposerService.destinationOptions(
             nodes: widget.nodes,
             template: GrantComposerTemplate.targetedIp,
+            users: widget.users,
           )
         : GrantComposerService.destinationOptions(
             nodes: widget.nodes,
             template: _template,
+            users: widget.users,
             restrictToOwnerNorm: _template == GrantComposerTemplate.lanAccess
                 ? _routerOwnerNorm()
                 : null,

@@ -111,21 +111,51 @@ class SshRulesListView extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                FilledButton.icon(
-                  onPressed: () async {
-                    final rule = await SshRuleDialog.show(
-                      context,
-                      allNodes: allNodes,
-                      allUsers: allUsers,
-                      policy: policy,
-                      isFr: isFr,
-                    );
-                    if (rule != null) {
-                      onAddRule(rule);
-                    }
-                  },
-                  icon: const Icon(Icons.add, size: 18),
-                  label: Text(isFr ? 'Ajouter' : 'Add'),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        final rule = await SshRuleDialog.show(
+                          context,
+                          allNodes: allNodes,
+                          allUsers: allUsers,
+                          policy: policy,
+                          initialRule: const {
+                            'action': 'accept',
+                            'src': ['autogroup:member'],
+                            'dst': ['autogroup:self'],
+                            'users': ['autogroup:nonroot', 'root'],
+                          },
+                          isFr: isFr,
+                        );
+                        if (rule != null) {
+                          onAddRule(rule);
+                        }
+                      },
+                      icon: const Icon(Icons.bolt, size: 18),
+                      label: Text(
+                        isFr ? 'Modèle Sans Tag (self)' : 'Tagless Template (self)',
+                      ),
+                    ),
+                    FilledButton.icon(
+                      onPressed: () async {
+                        final rule = await SshRuleDialog.show(
+                          context,
+                          allNodes: allNodes,
+                          allUsers: allUsers,
+                          policy: policy,
+                          isFr: isFr,
+                        );
+                        if (rule != null) {
+                          onAddRule(rule);
+                        }
+                      },
+                      icon: const Icon(Icons.add, size: 18),
+                      label: Text(isFr ? 'Ajouter' : 'Add'),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -339,6 +369,7 @@ class _SshRuleDialogState extends State<SshRuleDialog> {
 
     final dstOptions = <String>{
       'autogroup:self',
+      ...groups,
       ...tags,
       ..._selectedDst,
     }.toList();
@@ -402,8 +433,8 @@ class _SshRuleDialogState extends State<SshRuleDialog> {
               const SizedBox(height: 14),
               Text(
                 isFr
-                    ? 'Destination (dst — autogroup:self ou tag:...)'
-                    : 'Destination (dst — autogroup:self or tag:...)',
+                    ? 'Destination (dst — autogroup:self, tag:... ou même group: que src)'
+                    : 'Destination (dst — autogroup:self, tag:..., or same group: as src)',
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 6),
