@@ -8,6 +8,9 @@ enum AclEngineMode {
 
   /// Grants Headscale 0.29+ avec routage `via` (recommandé si serveur >= 0.29).
   grantsV29,
+
+  /// Moteur orienté utilisateurs sans tags (`group:<user>` + `hosts`, tolérance hybride).
+  tagless,
 }
 
 extension AclEngineModeStorage on AclEngineMode {

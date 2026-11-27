@@ -369,21 +369,27 @@ class AlignmentDiagnosticService {
       return;
     }
 
-    if (engineMode == AclEngineMode.grantsV29 &&
+    if ((engineMode == AclEngineMode.grantsV29 ||
+            engineMode == AclEngineMode.tagless) &&
         !hasPolicyGrants &&
         hasPolicyAcls) {
+      final isTagless = engineMode == AclEngineMode.tagless;
       issues.add(
         AlignmentIssue(
           type: AlignmentIssueType.incompatibleEngineOrVersion,
           severity: AlignmentIssueSeverity.info,
-          titleFr:
-              'Serveur prêt pour Grants V29 (politique encore en "acls" seul)',
-          titleEn:
-              'Server ready for Grants V29 (policy still uses "acls" only)',
-          descriptionFr:
-              'Votre serveur (${serverVersion ?? "0.29+"}) est configuré sur le moteur Grants V29, mais la politique active sur le serveur ne contient pas encore de "grants". Régénérez la politique depuis l\'écran ACL si vous souhaitez passer aux Grants avec routage "via".',
-          descriptionEn:
-              'Your server (${serverVersion ?? "0.29+"}) is set to Grants V29, but the live policy has no "grants" yet. Regenerate policy from the ACL screen when ready to use Grants with "via" routing.',
+          titleFr: isTagless
+              ? 'Serveur prêt pour les Grants Sans Tags (politique encore en "acls")'
+              : 'Serveur prêt pour Grants V29 (politique encore en "acls" seul)',
+          titleEn: isTagless
+              ? 'Server ready for Tagless Grants (policy still uses "acls")'
+              : 'Server ready for Grants V29 (policy still uses "acls" only)',
+          descriptionFr: isTagless
+              ? 'Votre serveur (${serverVersion ?? "0.29+"}) est configuré sur le moteur Sans Tags, mais la politique active utilise encore "acls". Régénérez la politique depuis l\'écran ACL pour basculer vers les "grants" orientés utilisateurs.'
+              : 'Votre serveur (${serverVersion ?? "0.29+"}) est configuré sur le moteur Grants V29, mais la politique active sur le serveur ne contient pas encore de "grants". Régénérez la politique depuis l\'écran ACL si vous souhaitez passer aux Grants avec routage "via".',
+          descriptionEn: isTagless
+              ? 'Your server (${serverVersion ?? "0.29+"}) is set to the Tagless engine, but the live policy still uses "acls". Regenerate policy from the ACL screen to switch to user-based "grants".'
+              : 'Your server (${serverVersion ?? "0.29+"}) is set to Grants V29, but the live policy has no "grants" yet. Regenerate policy from the ACL screen when ready to use Grants with "via" routing.',
         ),
       );
     }
