@@ -121,6 +121,17 @@ class AclParserService {
     _parseAliases();
   }
 
+  String _stripSingleHostCidr(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.endsWith('/32')) {
+      return trimmed.substring(0, trimmed.length - 3);
+    }
+    if (trimmed.endsWith('/128')) {
+      return trimmed.substring(0, trimmed.length - 4);
+    }
+    return trimmed;
+  }
+
   void _buildIpMap() {
     for (var node in allNodes) {
       for (var ip in node.ipAddresses) {
@@ -379,8 +390,10 @@ class AclParserService {
                   }
                 }
 
-                if (!foundParentRoute && _nodeIpMap.containsKey(trimmedDest)) {
-                  final destNode = _nodeIpMap[trimmedDest]!;
+                final normalizedDestIp = _stripSingleHostCidr(trimmedDest);
+                if (!foundParentRoute &&
+                    _nodeIpMap.containsKey(normalizedDestIp)) {
+                  final destNode = _nodeIpMap[normalizedDestIp]!;
                   if (destNode.id != node.id) {
                     allowedPeers.add(AllowedPeer(node: destNode, ports: ports));
                   }
@@ -425,8 +438,9 @@ class AclParserService {
             for (var dest in destinations) {
               final destIps = _resolveAlias(dest, node);
               for (var dip in destIps) {
-                if (_nodeIpMap.containsKey(dip)) {
-                  targetNodes.add(_nodeIpMap[dip]!);
+                final normalizedDip = _stripSingleHostCidr(dip);
+                if (_nodeIpMap.containsKey(normalizedDip)) {
+                  targetNodes.add(_nodeIpMap[normalizedDip]!);
                 }
               }
             }
@@ -469,9 +483,26 @@ class AclParserService {
             sourceAliases: sources,
           ));
 
-          if (dest == 'autogroup:internet' && viaNode != null) {
-            allowedExitNodes.add(
-                AllowedExitNode(node: viaNode, sourceNode: viaNode));
+          if (dest == 'autogroup:internet') {
+            if (viaNode != null) {
+              allowedExitNodes
+                  .add(AllowedExitNode(node: viaNode, sourceNode: viaNode));
+            } else if (viaTag == null) {
+              for (final exitNode
+                  in allNodes.where((n) => n.isExitNode && n.id != node.id)) {
+                allowedExitNodes.add(
+                    AllowedExitNode(node: exitNode, sourceNode: exitNode));
+              }
+            }
+          } else if ((dest.endsWith('/32') || dest.endsWith('/128')) &&
+              _nodeIpMap.containsKey(_stripSingleHostCidr(dest))) {
+            final destNode = _nodeIpMap[_stripSingleHostCidr(dest)]!;
+            if (destNode.id != node.id) {
+              allowedPeers.add(AllowedPeer(
+                node: destNode,
+                ports: ipList.contains('*') ? ['*'] : ipList,
+              ));
+            }
           } else if (dest.contains('/')) {
             allowedSubnets.add(AllowedSubnet(
               subnet: dest,
@@ -479,18 +510,17 @@ class AclParserService {
               ports: ipList.contains('*') ? ['*'] : ipList,
               sourceNode: viaNode ?? _routeSourceMap[dest.trim()],
             ));
-          } else if (dest.startsWith('tag:') ||
-              dest.startsWith('group:') ||
-              (dest.startsWith('autogroup:') && dest != 'autogroup:internet')) {
-            continue;
           } else {
             final destIps = _resolveAlias(dest, node);
             for (var dip in destIps) {
-              if (_nodeIpMap.containsKey(dip)) {
-                final destNode = _nodeIpMap[dip]!;
+              final normalizedDip = _stripSingleHostCidr(dip);
+              if (_nodeIpMap.containsKey(normalizedDip)) {
+                final destNode = _nodeIpMap[normalizedDip]!;
                 if (destNode.id != node.id) {
-                  allowedPeers.add(
-                      AllowedPeer(node: destNode, ports: ['*']));
+                  allowedPeers.add(AllowedPeer(
+                    node: destNode,
+                    ports: ipList.contains('*') ? ['*'] : ipList,
+                  ));
                 }
               }
             }

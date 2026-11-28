@@ -15,6 +15,8 @@ class StorageService {
 
   static const _temporaryAclRules = 'TEMPORARY_ACL_RULES';
   static const _languageKey = 'APP_LANGUAGE';
+  static const _hasSelectedLanguageKey = 'HAS_SELECTED_LANGUAGE';
+  static const _graphPositionsPrefix = 'GRAPH_NODE_POSITIONS_';
 
   Future<void> init() async {
     await _migrateToServerList();
@@ -412,6 +414,68 @@ class StorageService {
   Future<double> getPingLatencyThreshold(String serverId, String nodeId) async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getDouble('PING_LATENCY_THRESHOLD_${serverId}_$nodeId') ?? 100.0;
+  }
+
+  /// Indique si l'utilisateur a déjà validé son choix de langue (onboarding ou paramètres).
+  Future<bool> hasSelectedLanguage() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_hasSelectedLanguageKey) ?? false;
+  }
+
+  Future<void> setHasSelectedLanguage(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_hasSelectedLanguageKey, value);
+  }
+
+  /// Charge les décalages manuels (dx, dy) des icônes du graphe ACL pour un serveur donné.
+  Future<Map<String, Map<String, double>>> getGraphNodePositions(
+      String serverId) async {
+    if (serverId.isEmpty) return {};
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('$_graphPositionsPrefix$serverId');
+    if (raw == null || raw.isEmpty) return {};
+    try {
+      final decoded = json.decode(raw);
+      if (decoded is! Map) return {};
+      final result = <String, Map<String, double>>{};
+      for (final entry in decoded.entries) {
+        if (entry.value is Map) {
+          final v = entry.value as Map;
+          final dx = (v['dx'] as num?)?.toDouble();
+          final dy = (v['dy'] as num?)?.toDouble();
+          if (dx != null && dy != null) {
+            result[entry.key.toString()] = {'dx': dx, 'dy': dy};
+          }
+        }
+      }
+      return result;
+    } catch (_) {
+      return {};
+    }
+  }
+
+  /// Enregistre les décalages manuels (dx, dy) des icônes du graphe ACL pour un serveur donné.
+  Future<void> saveGraphNodePositions(
+    String serverId,
+    Map<String, Map<String, double>> positions,
+  ) async {
+    if (serverId.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    if (positions.isEmpty) {
+      await prefs.remove('$_graphPositionsPrefix$serverId');
+    } else {
+      await prefs.setString(
+        '$_graphPositionsPrefix$serverId',
+        json.encode(positions),
+      );
+    }
+  }
+
+  /// Réinitialise les positions personnalisées du graphe ACL pour un serveur donné.
+  Future<void> clearGraphNodePositions(String serverId) async {
+    if (serverId.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('$_graphPositionsPrefix$serverId');
   }
 }
 

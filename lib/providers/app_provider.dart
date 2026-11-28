@@ -379,8 +379,12 @@ class AppProvider extends ChangeNotifier {
     final languageCode = await _storageService.getLanguage();
     if (languageCode != null) {
       _locale = Locale(languageCode);
-      notifyListeners();
+    } else {
+      final systemLang =
+          WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+      _locale = systemLang == 'fr' ? const Locale('fr') : const Locale('en');
     }
+    notifyListeners();
   }
 
   Future<void> _loadServers() async {
@@ -416,11 +420,10 @@ class AppProvider extends ChangeNotifier {
   }
 
   Future<void> setLocale(Locale newLocale) async {
-    if (_locale != newLocale) {
-      _locale = newLocale;
-      await _storageService.saveLanguage(newLocale.languageCode);
-      notifyListeners();
-    }
+    _locale = newLocale;
+    await _storageService.saveLanguage(newLocale.languageCode);
+    await _storageService.setHasSelectedLanguage(true);
+    notifyListeners();
   }
 
   void setLoading(bool value) {

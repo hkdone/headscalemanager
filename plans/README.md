@@ -17,4 +17,4 @@ Le tableau de suivi global et les Points de contrôle restent centralisés dans 
 | **09-A** | [Sous-Plan 09-A — Cœur Hybride Zéro-Coupure & Groupes](plan_action_09_A_coeur_hybride_et_groupes.md) | `2.5.1+166` | ✅ Validé & Mergé |
 | **09-B** | [Sous-Plan 09-B — Arrêt de l'Auto-Tagging Forcé & Centre de Bascule](plan_action_09_B_arret_autotagging_et_assistant_bascule.md) | `2.5.2+169` | ✅ Validé & Mergé *(Publication #1)* |
 | **09-C** | [Sous-Plan 09-C — 4ème Moteur Sans Tags & Constructeurs Manuels](plan_action_09_C_moteur_tagless_et_constructeurs.md) | `2.6.0+170` | ✅ Validé & Mergé *(Publication #2)* |
-| **12** | [Plan 12 — Vue Graphique « Effet Wahou » & Onboarding Langue FR/EN](plan_action_12_v2.7.0_graphe_visuel_et_onboarding_langue.md) | `2.7.0` | 🔄 En cours (`feat/graph-view-and-language-onboarding`) |
+| **12** | [Plan 12 — Vue Graphique « Effet Wahou » & Onboarding Langue FR/EN](plan_action_12_v2.7.0_graphe_visuel_et_onboarding_langue.md) | `2.7.0` | 🧪 Prêt pour test interne (`feat/graph-view-and-language-onboarding`) |
