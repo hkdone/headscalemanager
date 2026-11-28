@@ -14,6 +14,18 @@ class WhatsNewVersion {
   static List<WhatsNewVersion> getVersions(bool isFr) {
     return [
       WhatsNewVersion(
+        version: '2.7.0',
+        title: isFr
+            ? 'Release 2.7.0 — Vue Graphique Interactive & Onboarding Langue FR / EN'
+            : 'Release 2.7.0 — Interactive Graph View & First-Install Language Selector',
+        description: isFr
+            ? 'Refonte de la Vue Graphique (pyramide et fibres optiques animées préservées) : mode Projecteur / Focus au tap avec mini-bandeau Détails, filtres rapides (Tout, Exit, LAN, Peers, Taildrive, En ligne), regroupement des Shared Peer sous la machine cible (×N), centrage symétrique et Drag & Drop manuel des icônes du bas persisté par serveur (+ Réaligner auto). Ajout d\'un sélecteur de langue EN / FR dès la première installation.'
+            : 'Redesigned Graph View (preserving pyramid layout and animated optical fibers): tap-to-highlight Focus mode with Details bar, quick filters (All, Exit, LAN, Peers, Taildrive, Online), target-grouped Shared Peer icons (×N), symmetric hub layout, and per-server persisted Drag & Drop for lower icons (+ Reset layout). Added EN / FR language selector on first installation.',
+        verification: isFr
+            ? 'Menu > View (Vue graphique) • Icône Réaligner auto • Premier lancement sans serveur'
+            : 'Menu > View (Graph View) • Reset layout icon • First launch without server',
+      ),
+      WhatsNewVersion(
         version: '2.6.0',
         title: isFr
             ? 'Release 2.6.0 — 4ème Moteur « Sans Tags » & Constructeurs Manuels'

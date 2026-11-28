@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:headscalemanager/providers/app_provider.dart';
 import 'package:headscalemanager/screens/home_screen.dart';
+import 'package:headscalemanager/screens/language_onboarding_screen.dart';
 import 'package:headscalemanager/screens/lock_screen.dart';
 import 'package:headscalemanager/screens/settings_screen.dart';
 import 'package:headscalemanager/services/security_service.dart';
@@ -38,6 +39,8 @@ class _SplashScreenState extends State<SplashScreen> {
     await appProvider.isInitialized;
 
     final hasServers = appProvider.servers.isNotEmpty;
+    final hasSelectedLanguage =
+        await appProvider.storageService.hasSelectedLanguage();
     final isPinConfigured = await security.isPinConfigured();
 
     await Future.delayed(const Duration(seconds: 1));
@@ -47,7 +50,9 @@ class _SplashScreenState extends State<SplashScreen> {
         MaterialPageRoute(
           builder: (context) {
             if (!hasServers) {
-              return const SettingsScreen();
+              return hasSelectedLanguage
+                  ? const SettingsScreen()
+                  : const LanguageOnboardingScreen();
             }
             return isPinConfigured ? const LockScreen() : const HomeScreen();
           },

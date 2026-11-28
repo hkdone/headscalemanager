@@ -255,6 +255,8 @@ The ACL screen has **four tabs**:
 - **ACL Flow Simulator**: read-only reachability check (`ALLOWED` with `via` router or `BLOCKED`), full resolution of `hosts`, `"username@"`, OIDC emails, and `autogroup:member`, plus optional non-regression `"tests"` pinning (Headscale ≥ 0.29, single numeric port required + pre-export validation).
 - **ACL Alignment Diagnostic (v2.5+)**: audits Local/OIDC profiles, Policy v2 groups (`"username@"`), `tagOwners`, legacy/dotted tags, and DNS-1123 node names, cascading fixes across all rules and shares (with Diff preview) according to the active server version and ACL engine. Also shows a red deprecation banner for outdated servers (`≤ 0.27`, $N-2$ rule).
 - **OIDC Multi-Identifier Support**: matches OIDC users across `name`, `email`, and `displayName` with `group:` fallback for untagged nodes.
+- **Interactive Visual Graph View (`View`, v2.7.0)**: pyramid topology with animated optical-fiber links (moving dashes when online, solid lines offline), **Spotlight / Focus mode** on tap (with floating *Details* bar), quick filter pills (`All`, `Exit`, `LAN`, `Peers`, `Taildrive`, `Online`), target-grouped `Shared Peer` icons with `×N` badges, symmetric center-out layout, and **Drag & Drop** repositioning persisted per server (plus an *Auto-realign* button).
+- **First-Install EN / FR Language Selector (v2.7.0)**: on first launch with no configured server yet, a bilingual screen lets users choose English or French before entering Settings.
 
 **ACL page workflow:**
 

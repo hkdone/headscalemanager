@@ -38,7 +38,9 @@ class _AclManagerScreenState extends State<AclManagerScreen> {
   Map<String, dynamic> _aclPolicy = {};
   bool _showGraphView = true;
   String _serverUrl = '';
-  Key _graphKey = UniqueKey();
+  String _serverId = '';
+  final GlobalKey<AclGraphWidgetState> _graphKey =
+      GlobalKey<AclGraphWidgetState>();
 
   @override
   void initState() {
@@ -71,7 +73,7 @@ class _AclManagerScreenState extends State<AclManagerScreen> {
           _nodes = results[1] as List<Node>;
           _aclPolicy = results[2] as Map<String, dynamic>;
           _serverUrl = appProvider.activeServer?.url ?? '';
-          _graphKey = UniqueKey(); // Force graph widget to rebuild
+          _serverId = appProvider.activeServer?.id ?? '';
           _isLoading = false;
         });
       }
@@ -99,6 +101,23 @@ class _AclManagerScreenState extends State<AclManagerScreen> {
         elevation: 0,
         iconTheme: Theme.of(context).appBarTheme.iconTheme,
         actions: [
+          if (_showGraphView)
+            IconButton(
+              icon: const Icon(Icons.auto_fix_high),
+              tooltip: isFr ? 'Réaligner auto' : 'Reset layout',
+              onPressed: () async {
+                await _graphKey.currentState?.resetCustomPositions();
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(isFr
+                        ? 'Disposition du graphe réalignée.'
+                        : 'Graph layout reset.'),
+                    duration: const Duration(seconds: 2),
+                  ),
+                );
+              },
+            ),
           IconButton(
             icon: Icon(_showGraphView ? Icons.list_alt : Icons.account_tree),
             tooltip: _showGraphView
@@ -150,6 +169,7 @@ class _AclManagerScreenState extends State<AclManagerScreen> {
         nodes: _nodes,
         aclPolicy: _aclPolicy,
         serverUrl: _serverUrl,
+        serverId: _serverId,
       );
     } else {
       final parser = AclParserService(

@@ -396,12 +396,13 @@ routes:
                       isSmall: true,
                     ),
                     const SizedBox(height: 12),
-                    _buildBodyText(
-                        context, '**ACL Safety & Advanced Tools (v2.3–v2.6.0):**',
+                    _buildBodyText(context,
+                        '**ACL Safety & Advanced Tools (v2.3–v2.7.0):**',
                         isBold: true),
                     const SizedBox(height: 4),
                     _buildBodyText(
                       context,
+                      '- **Interactive Graph View & First-Install Language (v2.7.0):** Tap-to-highlight **Focus mode**, quick filter pills (`All`, `Exit`, `LAN`, `Peers`, `Taildrive`, `Online`), target-grouped `Shared Peer` icons (`×N`), and per-server persisted **Drag & Drop** for lower icons (+ *Reset layout*) while keeping the pyramid and animated fiber links. Bilingual **EN / FR** selector shown on first launch before Settings.\n'
                       '- **Tagless Engine & Adapted Builders (v2.6.0):** The **Grant Composer** (direct tagless routers, `group:`, `host-*`), **Puzzle View** (`host-*` bricks separated from `VIA`, `grants` output in tagless ≥ 0.29), and **SSH Tab** (1-click **Tagless Template `autogroup:self`**) all work natively without tags, protected by `PolicyPreserver`\'s anti-broadening guard.\n'
                       '- **Zero-Downtime Hybrid Mode (v2.5.1):** Automatically links tagless devices (OIDC/Local) via `group:<user>`, generates managed `hosts` aliases (`host-<user>-<node>`), picks `via` vs direct routing, and auto-hybridizes cross-user rules (**Settings → Include tagless nodes**).\n'
                       '- **Guided Migration Center & No Forced Auto-Tagging (v2.5.2):** Node-by-node guided switching (**Path A** Tagged → Tagless with automatic ACL regeneration, **Path B** Tagless → Tagged in 1 click, **Path C** Server) accessible from **Settings**, **ACLs**, and **Node Details**, plus tagless-by-default PreAuthKeys, moves, and route approvals.\n'
@@ -465,8 +466,7 @@ routes:
                     _buildBodyText(context,
                         'Taildrive allows you to share folders between your devices directly via your Headscale network. This feature requires Headscale v0.29.0 or higher.'),
                     const SizedBox(height: 8),
-                    _buildBodyText(context, '**How it works:**',
-                        isBold: true),
+                    _buildBodyText(context, '**How it works:**', isBold: true),
                     const SizedBox(height: 4),
                     _buildBodyText(
                       context,
@@ -477,8 +477,7 @@ routes:
                       isSmall: true,
                     ),
                     const SizedBox(height: 8),
-                    _buildBodyText(context, '**Requirements:**',
-                        isBold: true),
+                    _buildBodyText(context, '**Requirements:**', isBold: true),
                     const SizedBox(height: 4),
                     _buildBodyText(
                       context,
@@ -540,8 +539,8 @@ routes:
                     _buildBodyText(context,
                         'The dashboard is now your command center for common permissions. When nodes request to share subnets or become an "Exit Node", warning icons appear.'),
                     const SizedBox(height: 8),
-                    _buildBodyText(context,
-                        '**One-Click Approval (tagless-safe):**',
+                    _buildBodyText(
+                        context, '**One-Click Approval (tagless-safe):**',
                         isBold: true),
                     _buildBodyText(
                       context,
@@ -645,8 +644,8 @@ routes:
       ),
       margin: const EdgeInsets.symmetric(vertical: 8.0),
       child: ListTile(
-        leading: Icon(Icons.storage,
-            color: theme.colorScheme.onPrimary, size: 32),
+        leading:
+            Icon(Icons.storage, color: theme.colorScheme.onPrimary, size: 32),
         title: Text(
           'Client Command Library',
           style: TextStyle(
