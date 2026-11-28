@@ -257,6 +257,8 @@ L'écran ACL propose **quatre onglets** :
 - **Simulateur de flux ACL :** vérifiez en lecture seule si une machine source peut joindre une destination/port (`AUTORISÉ` avec routeur `via` ou `BLOQUÉ`), avec résolution complète de `hosts`, `"user@"`, emails OIDC et `autogroup:member`, et épinglage facultatif dans `"tests"` (Headscale ≥ 0.29, port numérique unique + validation pré-export).
 - **Diagnostic & Alignement ACL (v2.5+) :** inspecte les comptes Locaux/OIDC, les groupes Policy v2 (`"nom@"`), les `tagOwners`, les tags legacy/avec points et les noms DNS-1123, puis répercute les corrections en cascade dans les règles et partages (avec aperçu Diff) en tenant compte de la version serveur et du moteur actif. Un bandeau rouge d'avertissement signale également les serveurs obsolètes (`≤ 0.27`, règle $N-2$).
 - **Comptes OIDC :** prise en charge multi-identifiants (`name`, `email`, `displayName`) et repli `group:` pour les appareils OIDC non tagués.
+- **Vue Graphique interactive (`View`, v2.7.0) :** topologie en pyramide avec fibres optiques animées (tirets mobiles en ligne / trait plein hors ligne), **Mode Projecteur / Focus** au tap (avec mini-bandeau *Détails*), filtres rapides (`Tout`, `Exit`, `LAN`, `Peers`, `Taildrive`, `En ligne`), regroupement des `Shared Peer` sous la machine cible avec badge `×N`, centrage symétrique automatique et **Drag & Drop libre** des icônes du bas persisté par serveur (+ bouton *Réaligner auto*).
+- **Sélecteur de langue FR / EN à l'installation (v2.7.0) :** au tout premier lancement sans serveur configuré, un écran bilingue simultané permet de choisir l'anglais ou le français avant d'accéder aux Paramètres.
 
 **Workflow d'utilisation de la page ACL :**
 

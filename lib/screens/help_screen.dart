@@ -401,11 +401,12 @@ routes:
                     ),
                     const SizedBox(height: 12),
                     _buildBodyText(
-                        context, '**Outils ACL & Sécurité (v2.3–v2.6.0) :**',
+                        context, '**Outils ACL & Sécurité (v2.3–v2.7.0) :**',
                         isBold: true),
                     const SizedBox(height: 4),
                     _buildBodyText(
                       context,
+                      '- **Vue Graphique interactive & Langue au démarrage (v2.7.0) :** Mode **Projecteur / Focus** au tap, filtres rapides (`Tout`, `Exit`, `LAN`, `Peers`, `Taildrive`, `En ligne`), regroupement des `Shared Peer` sous la machine cible (`×N`), **Drag & Drop** des icônes du bas persisté par serveur (+ *Réaligner auto*) tout en conservant la pyramide et les fibres animées. Sélecteur **FR / EN** affiché à la première installation avant la configuration serveur.\n'
                       '- **Moteur Sans Tags & Constructeurs adaptés (v2.6.0) :** Le **Composeur de Grants** (routeurs sans tag directs, `group:`, `host-*`), la **Vue Puzzle** (briques `host-*` séparées de `VIA`, sortie `grants` en sans tag ≥ 0.29) et l\'onglet **SSH** (**Modèle Sans Tag `autogroup:self`**) fonctionnent nativement sans tags, avec garde-fou anti-élargissement `PolicyPreserver` sur les routeurs tiers.\n'
                       '- **Mode Hybride Zéro-Coupure (v2.5.1) :** Relie automatiquement les appareils sans tag (OIDC/Locaux) via `group:<user>`, génère les alias `hosts` (`host-<user>-<node>`), adapte le routage `via` vs direct et hybridise les règles inter-utilisateurs (**Paramètres → Inclure les nœuds sans tags**).\n'
                       '- **Centre d\'Assistance à la Bascule & Fin du Taggage Forcé (v2.5.2) :** Bascule guidée nœud par nœud (**Parcours A** Taggé → Sans Tag avec régénération ACL auto, **Parcours B** Sans Tag → Taggé 1-clic, **Parcours C** Serveur) accessible depuis **Paramètres**, **ACLs** et **Détails du Nœud**, avec conservation sans tag par défaut sur PreAuthKey, déplacements et approbations de routes.\n'

@@ -738,6 +738,7 @@ class AclGraphLayoutService {
       });
 
     final ordered = <User>[remaining.removeAt(0)];
+    var placeRight = true;
     while (remaining.isNotEmpty) {
       remaining.sort((a, b) {
         int scoreFor(User candidate) {
@@ -752,7 +753,26 @@ class AclGraphLayoutService {
         if (cmp != 0) return cmp;
         return a.name.toLowerCase().compareTo(b.name.toLowerCase());
       });
-      ordered.add(remaining.removeAt(0));
+
+      final next = remaining.removeAt(0);
+      final leftAnchor = ordered.first;
+      final rightAnchor = ordered.last;
+      final leftScore = affinity[next.id]?[leftAnchor.id] ?? 0;
+      final rightScore = affinity[next.id]?[rightAnchor.id] ?? 0;
+
+      if (rightScore > leftScore) {
+        ordered.add(next);
+        placeRight = false;
+      } else if (leftScore > rightScore) {
+        ordered.insert(0, next);
+        placeRight = true;
+      } else if (placeRight) {
+        ordered.add(next);
+        placeRight = false;
+      } else {
+        ordered.insert(0, next);
+        placeRight = true;
+      }
     }
 
     return ordered;
