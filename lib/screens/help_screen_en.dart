@@ -391,16 +391,18 @@ routes:
                       '- **Legacy**: merged tags (old format).\n'
                       '- **Standard**: split tags (Identity vs Capability).\n'
                       '- **Grants V29**: Headscale ≥ 0.29 grants with **via** routing to isolate identical LAN CIDRs across users.\n'
+                      '- **Tagless (v2.6.0)**: zero-tag `group:<user>` + `hosts: host-<user>-<node>` architecture, automatically emitting **grants** (≥ 0.29) or **acls** (< 0.29) and trimming `tagOwners`.\n'
                       'Stored independently per server in Settings. The ACL screen has 4 tabs: **Grants | ACLs | SSH | JSON**.',
                       isSmall: true,
                     ),
                     const SizedBox(height: 12),
                     _buildBodyText(
-                        context, '**ACL Safety & Advanced Tools (v2.3–v2.5.2):**',
+                        context, '**ACL Safety & Advanced Tools (v2.3–v2.6.0):**',
                         isBold: true),
                     const SizedBox(height: 4),
                     _buildBodyText(
                       context,
+                      '- **Tagless Engine & Adapted Builders (v2.6.0):** The **Grant Composer** (direct tagless routers, `group:`, `host-*`), **Puzzle View** (`host-*` bricks separated from `VIA`, `grants` output in tagless ≥ 0.29), and **SSH Tab** (1-click **Tagless Template `autogroup:self`**) all work natively without tags, protected by `PolicyPreserver`\'s anti-broadening guard.\n'
                       '- **Zero-Downtime Hybrid Mode (v2.5.1):** Automatically links tagless devices (OIDC/Local) via `group:<user>`, generates managed `hosts` aliases (`host-<user>-<node>`), picks `via` vs direct routing, and auto-hybridizes cross-user rules (**Settings → Include tagless nodes**).\n'
                       '- **Guided Migration Center & No Forced Auto-Tagging (v2.5.2):** Node-by-node guided switching (**Path A** Tagged → Tagless with automatic ACL regeneration, **Path B** Tagless → Tagged in 1 click, **Path C** Server) accessible from **Settings**, **ACLs**, and **Node Details**, plus tagless-by-default PreAuthKeys, moves, and route approvals.\n'
                       '- **Non-destructive merge:** Preserves server blocks (`ssh`, `tests`, `hosts`, `ipsets`, `derpMap`, `nodeAttrs`) and your custom/OIDC rules when regenerating.\n'

@@ -14,6 +14,18 @@ class WhatsNewVersion {
   static List<WhatsNewVersion> getVersions(bool isFr) {
     return [
       WhatsNewVersion(
+        version: '2.6.0',
+        title: isFr
+            ? 'Release 2.6.0 — 4ème Moteur « Sans Tags » & Constructeurs Manuels'
+            : 'Release 2.6.0 — 4th "Tagless" ACL Engine & Manual Builders',
+        description: isFr
+            ? 'Nouveau moteur ACL "Sans Tags" (group:<user> + alias hosts: host-<user>-<node>, grants sur ≥ 0.29 et acls sur < 0.29, épuration tagOwners) sans toucher aux 3 moteurs existants. Composeur/Éditeur de Grants (routeurs sans tag directs), Vue Puzzle (briques host-* séparées de VIA), onglet SSH (modèle rapide autogroup:self) et garde-fous anti-élargissement dans PolicyPreserver.'
+            : 'New "Tagless" ACL engine (group:<user> + hosts: host-<user>-<node>, grants on ≥ 0.29 and acls on < 0.29, trimmed tagOwners) isolated from existing engines. Grant Composer/Editor (direct tagless routers), Puzzle View (host-* bricks separated from VIA), SSH Tab (1-click autogroup:self template), and PolicyPreserver anti-broadening guards.',
+        verification: isFr
+            ? 'Paramètres > Moteur ACL : Sans Tags • ACLs > Composeur / Puzzle / Onglet SSH'
+            : 'Settings > ACL Engine: Tagless • ACLs > Composer / Puzzle / SSH Tab',
+      ),
+      WhatsNewVersion(
         version: '2.5.2',
         title: isFr
             ? 'Release 2.5.2 — Centre d\'Assistance à la Bascule & Fin du Taggage Forcé'

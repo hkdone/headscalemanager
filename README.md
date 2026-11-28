@@ -232,18 +232,20 @@ Le générateur de politique de cette application est basé sur un principe de s
 | **Legacy** | Tags fusionnés (`tag:user-client;exit-node`) — anciennes configs |
 | **Standard** | Tags séparés (`tag:user-client`, `tag:user-exit-node`, `tag:user-lan-sharer`) — Headscale < 0.29 ou préférence explicite |
 | **Grants V29** | Grants Headscale ≥ 0.29 avec routage **`via`** — recommandé si plusieurs utilisateurs partagent le même CIDR LAN |
+| **Sans Tags (`tagless`)** | Architecture sans tags (`group:<utilisateur>` + alias `hosts: host-<user>-<node>`), émet automatiquement **`grants`** (≥ 0.29) ou **`acls`** (< 0.29), épure `tagOwners` aux seuls tags actifs et tolère les parcs hybrides |
 
 L'écran ACL propose **quatre onglets** :
-- **Grants** : visualisation et édition des grants réseau (`ip` + `via`) et Taildrive, ainsi que le **Composeur de grants** (bouton flottant / action rapide sur Headscale ≥ 0.29).
-- **ACLs** : exceptions classiques (`acls`) et autorisations spécifiques nœud-à-nœud.
-- **SSH** : gestionnaire visuel des règles **Tailscale SSH** (`"ssh": [...]`) avec validation stricte (`autogroup:self` ou `tag:` lorsque `src != dst`).
+- **Grants** : visualisation et édition des grants réseau (`ip` + `via` ou directs sans `via`) et Taildrive, ainsi que le **Composeur de grants** (Headscale ≥ 0.29, ouvert également en mode **Sans Tags** avec choix `group:`, `host-*` et routeurs sans tag directs).
+- **ACLs** : exceptions classiques (`acls`) et autorisations spécifiques nœud-à-nœud (compatibles avec ou sans tags).
+- **SSH** : gestionnaire visuel des règles **Tailscale SSH** (`"ssh": [...]`) avec bouton rapide **« Modèle Sans Tag (self) »** (`autogroup:member` → `autogroup:self`), cibles `group:<user>` et validation stricte (`autogroup:self` ou `tag:` lorsque `src != dst`).
 - **JSON** : éditeur **HuJSON** complet (commentaires `//`, `/* */` et virgules finales) synchronisé en direct avec le serveur, avec bannière persistante **Appliquer / Annuler** et détection des orphelins (`PolicyOrphanCleaner`).
 
 **Vue Puzzle (Builder) & Commentaires sanctuarisés :**
-- La **Vue Puzzle** organise les règles en trois colonnes (`Source | Via | Destination`).
+- La **Vue Puzzle** organise les règles en trois colonnes (`Source | Via | Destination`), sépare les alias hôtes **`host-<user>-<node>`** des routeurs **`VIA`**, et génère automatiquement au format **`grants`** dès que le moteur est `Grants V29` ou `Sans Tags` sur Headscale ≥ 0.29.
 - Tout nom donné à une règle dans le Puzzle génère un commentaire `// <nom>` juste au-dessus du bloc JSON correspondant — et inversement, tout commentaire `//` présent avant une règle sur le serveur nomme automatiquement la règle dans le Puzzle.
 
-**Sécurité des exports & Outils avancés (v2.3–v2.5.2) :**
+**Sécurité des exports & Outils avancés (v2.3–v2.6.0) :**
+- **4ème Moteur `Sans Tags` (`tagless`) & Constructeurs adaptés (v2.6.0) :** Permet d'administrer un parc 100 % sans tags (ou en transition) sans blocage ni popup forcée `Grants V29`, tout en préservant et adaptant les règles personnalisées existantes via `PolicyPreserver` (remplacement des tags morts par `group:`, déduplication inter-moteurs bornée, et **garde-fou anti-élargissement** lors du retrait de `via` si plusieurs utilisateurs partagent le même Exit Node ou CIDR LAN).
 - **Mode Hybride Zéro-Coupure (v2.5.1+) :** Prise en charge simultanée des machines taguées (`tagged-devices`) et des machines sans tag (OIDC ou locales via `group:<utilisateur>`) dans `Standard` et `Grants V29`. Génère automatiquement les alias `hosts` (`host-<user>-<node>`), adapte le routage `via` (tagué) vs direct (sans tag), hybridation automatique des règles inter-utilisateurs existantes, et offre le réglage *Paramètres → Inclure les nœuds sans tags (Mode Hybride)* (activé par défaut).
 - **Centre d'Assistance à la Bascule Guidée (v2.5.2+) :** Accessible sans intrusion depuis *Paramètres → Ouvrir l'assistant de bascule guidée*, le menu `⋮` (ou la bannière moteur) de l'écran *ACLs*, et la fiche d'un Nœud (*Détails du Nœud* / *Modifier les tags*). Propose 3 parcours guidés :
   - **Parcours A (Taggé → Sans Tag / OIDC)** en 3 étapes : préparation du filet ACL hybride, déconnexion/commande `tailscale up --force-reauth` pré-remplie (routes incluses), puis **régénération ACL automatique** et vérification en direct dans le simulateur.
@@ -349,7 +351,7 @@ Cet écran vous permet de configurer l'application pour qu'elle se connecte à v
 **Champs et Fonctionnalités :**
 - **URL du Serveur :** Entrez l'adresse publique (FQDN) de votre serveur Headscale (ex: `https://headscale.mondomaine.com`). Une alerte s'affiche si une URL `http://` non chiffrée est utilisée hors réseau local.
 - **Clé API :** Collez la clé API unique que vous avez générée depuis votre serveur Headscale. Ce champ est masqué et stocké dans le coffre sécurisé du système.
-- **Moteur ACL (isolé par serveur) :** Choix entre `Legacy`, `Standard` et `Grants V29` (si serveur ≥ 0.29), mémorisé indépendamment pour chaque serveur configuré.
+- **Moteur ACL (isolé par serveur) :** Choix entre `Legacy`, `Standard`, `Grants V29` (si serveur ≥ 0.29) et **`Sans Tags`** (`group:`/`hosts:` sans tags forcés, `grants` ≥ 0.29 ou `acls` < 0.29), mémorisé indépendamment pour chaque serveur configuré.
 - **Inclure les nœuds sans tags (Mode Hybride) :** Relie automatiquement les appareils personnels sans tag à leur flotte utilisateur via `group:<utilisateur>` (activé par défaut ; désactivez uniquement pour mettre ces nœuds en quarantaine).
 - **Ouvrir l'assistant de bascule guidée :** Accède au Centre d'Assistance nœud par nœud (Taggé ↔ Sans tag / OIDC) avec test en direct.
 - **Diagnostic & Alignement ACL :** Inspecte identités Local/OIDC, groupes (`"nom@"`), `tagOwners` et noms DNS-1123 avec aperçu Diff.

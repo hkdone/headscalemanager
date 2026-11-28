@@ -230,18 +230,20 @@ This application\'s policy generator is based on a fundamental security principl
 | **Legacy** | Merged tags (`tag:user-client;exit-node`) — legacy configs |
 | **Standard** | Split tags (`tag:user-client`, `tag:user-exit-node`, `tag:user-lan-sharer`) — Headscale < 0.29 |
 | **Grants V29** | Headscale ≥ 0.29 grants with **`via`** routing — recommended when multiple users share the same LAN CIDR |
+| **Tagless (`tagless`)** | Zero-tag architecture (`group:<user>` + `hosts: host-<user>-<node>` aliases), automatically emits **`grants`** (≥ 0.29) or **`acls`** (< 0.29), trims `tagOwners` to active tags, and tolerates hybrid nodes |
 
 The ACL screen has **four tabs**:
-- **Grants**: network (`ip` + `via`) and Taildrive grants, plus the **Grant Composer** (Headscale ≥ 0.29).
-- **ACLs**: classic `acls` exceptions and node-to-node rules.
-- **SSH**: visual **Tailscale SSH** rule manager (`"ssh": [...]`) with strict validation (`autogroup:self` or `tag:` when `src != dst`).
+- **Grants**: network (`ip` + `via` or direct tagless) and Taildrive grants, plus the **Grant Composer** (Headscale ≥ 0.29, also unlocked in **Tagless** mode with `group:`, `host-*`, and direct tagless routers).
+- **ACLs**: classic `acls` exceptions and node-to-node rules (tagless and tagged compatible).
+- **SSH**: visual **Tailscale SSH** rule manager (`"ssh": [...]`) with a 1-click **"Tagless Template (self)"** button (`autogroup:member` → `autogroup:self`), `group:<user>` targets, and strict validation (`autogroup:self` or `tag:` when `src != dst`).
 - **JSON**: live-synced **HuJSON** editor (`//`, `/* */`, trailing commas) with a persistent **Apply / Reset** banner and dead-reference cleanup (`PolicyOrphanCleaner`).
 
 **Puzzle View (Builder) & Comment Synchronization:**
-- The ACL Puzzle shows three columns: `Source | Via | Destination`.
+- The ACL Puzzle shows three columns (`Source | Via | Destination`), separates **`host-<user>-<node>`** host bricks from **`VIA`** routers, and automatically builds **`grants`** when using `Grants V29` or `Tagless` on Headscale ≥ 0.29.
 - Naming a rule in Puzzle writes a `// <name>` comment directly above that rule in JSON, and existing `//` comments on the server automatically hydrate rule names in Puzzle.
 
-**Export Safety & Advanced Tools (v2.3–v2.5.2):**
+**Export Safety & Advanced Tools (v2.3–v2.6.0):**
+- **4th `Tagless` Engine & Adapted Builders (v2.6.0):** Run a pure tagless (or transitioning) tailnet without forced `Grants V29` popups, while `PolicyPreserver` safely converts dead tags into `group:<user>`, deduplicates cross-engine rules cleanly, and enforces an **anti-broadening guard** before dropping `via` if multiple users share the same Exit Node or LAN CIDR.
 - **Zero-Downtime Hybrid Mode (v2.5.1+):** Simultaneous support for tagged nodes (`tagged-devices`) and tagless devices (OIDC/Local via `group:<user>`) in both `Standard` and `Grants V29`. Automatically generates managed `hosts` aliases (`host-<user>-<node>`), chooses `via` (tagged router) vs direct routing (tagless router), auto-hybridizes cross-user custom rules, and provides the *Settings → Include tagless nodes (Hybrid Mode)* toggle (enabled by default).
 - **Guided ACL Migration Center (v2.5.2+):** Non-intrusively accessible from *Settings → Open Guided Migration Assistant*, the *ACLs* `⋮` menu (or engine banner), and *Node Details* / *Edit Tags*. Features 3 guided workflows:
   - **Path A (Tagged → Tagless / OIDC)** in 3 steps: hybrid ACL net preparation, pre-filled `tailscale up --force-reauth` command (preserving advertised routes), then **automatic ACL regeneration** and live simulator verification.
