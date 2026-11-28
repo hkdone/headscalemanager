@@ -1278,6 +1278,20 @@ class _AclMigrationCenterScreenState extends State<AclMigrationCenterScreen>
                               : 'Apply Standard + Hybrid (Diff)',
                         ),
                       ),
+                      OutlinedButton.icon(
+                        onPressed: _busy
+                            ? null
+                            : () => _switchOrValidateServerMode(
+                                  isFr,
+                                  targetMode: AclEngineMode.tagless,
+                                ),
+                        icon: const Icon(Icons.person_outline),
+                        label: Text(
+                          isFr
+                              ? 'Appliquer Sans Tags (Diff)'
+                              : 'Apply Tagless (Diff)',
+                        ),
+                      ),
                     ],
                   ),
                 ],

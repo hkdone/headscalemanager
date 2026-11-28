@@ -192,22 +192,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 onChanged: (mode) => _handleSwitchEngineMode(
                                     context, appProvider, mode, isFr),
                               ),
-                              if (!VersionInfo.checkVersionAtLeast(
-                                appProvider.serverVersion,
-                                '0.29.0',
-                              ))
-                                Padding(
-                                  padding: const EdgeInsets.only(
-                                      left: 16, bottom: 8),
-                                  child: Text(
-                                    isFr
-                                        ? 'Grants V29 nécessite Headscale 0.29.0+.'
-                                        : 'Grants V29 requires Headscale 0.29.0+.',
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: Colors.orange,
+                                if (!VersionInfo.checkVersionAtLeast(
+                                  appProvider.serverVersion,
+                                  '0.29.0',
+                                ))
+                                  Padding(
+                                    padding: const EdgeInsets.only(
+                                        left: 16, bottom: 8),
+                                    child: Text(
+                                      isFr
+                                          ? 'Grants V29 nécessite Headscale 0.29.0+.'
+                                          : 'Grants V29 requires Headscale 0.29.0+.',
+                                      style: theme.textTheme.bodySmall?.copyWith(
+                                        color: Colors.orange,
+                                      ),
                                     ),
                                   ),
-                                ),
+                              _AclEngineModeTile(
+                                isFr: isFr,
+                                mode: AclEngineMode.tagless,
+                                groupValue: appProvider.aclEngineMode,
+                                title: isFr
+                                    ? 'Sans Tags (Utilisateurs)'
+                                    : 'Tagless (Users)',
+                                subtitle: isFr
+                                    ? 'Basé sur group:<user> & hosts (Grants ≥ 0.29 ou ACLs < 0.29), tolérance hybride.'
+                                    : 'Based on group:<user> & hosts (Grants ≥ 0.29 or ACLs < 0.29), hybrid-safe.',
+                                onChanged: (mode) => _handleSwitchEngineMode(
+                                    context, appProvider, mode, isFr),
+                              ),
                               SwitchListTile(
                                 contentPadding: EdgeInsets.zero,
                                 secondary: const Icon(Icons.device_hub,
@@ -812,8 +825,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }) async {
     if (appProvider.aclEngineMode == targetMode && !forceConfirm) return;
 
-    // Pre-flight check d'alignement avant bascule vers un moteur moderne (Grants V29 ou sortie Legacy)
+    // Pre-flight check d'alignement avant bascule vers un moteur moderne (Grants V29, Sans Tags ou sortie Legacy)
     if (targetMode == AclEngineMode.grantsV29 ||
+        targetMode == AclEngineMode.tagless ||
         (appProvider.aclEngineMode == AclEngineMode.legacy &&
             targetMode != AclEngineMode.legacy)) {
       try {
@@ -880,8 +894,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 content: SingleChildScrollView(
                   child: Text(
                     isFr
-                        ? 'Attention : plusieurs utilisateurs partagent actuellement des sous-réseaux identiques grâce à l\'isolation "via" de Grants V29 :\n\n$details\n\nRevenir au mode Standard ou Legacy entraînera un routage ambigu ou des conflits de routes. Voulez-vous vraiment continuer ?'
-                        : 'Warning: multiple users currently share identical subnets using Grants V29 "via" isolation:\n\n$details\n\nSwitching back to Standard or Legacy will cause ambiguous routing or route conflicts. Do you really want to continue?',
+                        ? 'Attention : plusieurs utilisateurs partagent actuellement des sous-réseaux identiques grâce à l\'isolation "via" de Grants V29 :\n\n$details\n\nRevenir au mode Standard, Legacy ou Sans Tags (pour les routeurs sans tag) entraînera un routage ambigu ou des conflits de routes. Voulez-vous vraiment continuer ?'
+                        : 'Warning: multiple users currently share identical subnets using Grants V29 "via" isolation:\n\n$details\n\nSwitching to Standard, Legacy, or Tagless mode (for tagless routers) may cause ambiguous routing or route conflicts. Do you really want to continue?',
                   ),
                 ),
                 actions: [

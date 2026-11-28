@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:headscalemanager/models/acl_engine_mode.dart';
 import 'package:headscalemanager/models/node.dart';
 import 'package:headscalemanager/models/user.dart';
 import 'package:headscalemanager/providers/app_provider.dart';
@@ -637,8 +638,11 @@ Future<void> showHeadscaleRegisterCommandDialog(
                               isFr
                                   ? 'Un redémarrage du serveur Headscale est recommandé.'
                                   : 'A Headscale server restart is recommended.');
-                          // Show the new dialog to add ACL tags
-                          _showAddTagsDialog(context, newNode);
+                          // Proposer l'ajout de tags ACL sauf si le serveur est en mode Sans Tags
+                          if (context.read<AppProvider>().aclEngineMode !=
+                              AclEngineMode.tagless) {
+                            _showAddTagsDialog(context, newNode);
+                          }
                         } catch (e) {
                           showSafeSnackBar(
                               context,

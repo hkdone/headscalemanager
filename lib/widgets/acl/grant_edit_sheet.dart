@@ -74,21 +74,51 @@ class _GrantEditSheetState extends State<GrantEditSheet> {
       users: widget.users,
       nodes: widget.nodes,
     );
+    final uniqueSrc = <String, GrantComposerOption>{
+      for (final o in srcOptions) o.value: o,
+    };
+    for (final s in _src) {
+      uniqueSrc.putIfAbsent(
+        s,
+        () => GrantComposerOption(value: s, label: s),
+      );
+    }
+
     final routers = [
-      ...GrantComposerService.routerOptions(nodes: widget.nodes, forExit: false),
-      ...GrantComposerService.routerOptions(nodes: widget.nodes, forExit: true),
-    ];
+      ...GrantComposerService.routerOptions(
+        nodes: widget.nodes,
+        forExit: false,
+        users: widget.users,
+      ),
+      ...GrantComposerService.routerOptions(
+        nodes: widget.nodes,
+        forExit: true,
+        users: widget.users,
+      ),
+    ].where((r) => !r.isTagless && r.viaTag.isNotEmpty).toList();
+
+    final hasCustomVia =
+        _via != null && !routers.any((r) => r.viaTag == _via);
+
     final dstOptions = GrantComposerService.destinationOptions(
       nodes: widget.nodes,
       template: GrantComposerTemplate.lanAccess,
+      users: widget.users,
     )
       ..addAll(GrantComposerService.destinationOptions(
         nodes: widget.nodes,
         template: GrantComposerTemplate.internetExit,
+        users: widget.users,
       ))
       ..addAll(GrantComposerService.destinationOptions(
         nodes: widget.nodes,
         template: GrantComposerTemplate.intraFleet,
+        users: widget.users,
+      ))
+      ..addAll(GrantComposerService.destinationOptions(
+        nodes: widget.nodes,
+        template: GrantComposerTemplate.targetedIp,
+        users: widget.users,
       ));
 
     final uniqueDst = <String, GrantComposerOption>{};
@@ -124,7 +154,7 @@ class _GrantEditSheetState extends State<GrantEditSheet> {
                 children: [
                   Text(widget.isFr ? 'Source(s)' : 'Source(s)',
                       style: Theme.of(context).textTheme.titleSmall),
-                  ...srcOptions.map((o) => CheckboxListTile(
+                  ...uniqueSrc.values.map((o) => CheckboxListTile(
                         value: _src.contains(o.value),
                         onChanged: (_) => setState(() {
                           _src.contains(o.value)
@@ -132,6 +162,7 @@ class _GrantEditSheetState extends State<GrantEditSheet> {
                               : _src.add(o.value);
                         }),
                         title: Text(o.label),
+                        subtitle: o.subtitle != null ? Text(o.subtitle!) : null,
                       )),
                   const Divider(),
                   Text(widget.isFr ? 'Via (routeur)' : 'Via (router)',
@@ -147,6 +178,11 @@ class _GrantEditSheetState extends State<GrantEditSheet> {
                               ? 'Aucun (direct)'
                               : 'None (direct)'),
                         ),
+                        if (hasCustomVia)
+                          RadioListTile<String?>(
+                            value: _via,
+                            title: Text(_via!),
+                          ),
                         ...routers.map((r) => RadioListTile<String?>(
                               value: r.viaTag,
                               title: Text('${r.node.name} (${r.viaTag})'),

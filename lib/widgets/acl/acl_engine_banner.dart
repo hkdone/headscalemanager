@@ -55,6 +55,13 @@ class AclEngineBanner extends StatelessWidget {
         return isFr ? 'Standard (tags séparés)' : 'Standard (split tags)';
       case AclEngineMode.grantsV29:
         return isFr ? 'Grants V29 (via)' : 'Grants V29 (via)';
+      case AclEngineMode.tagless:
+        final useGrants =
+            VersionInfo.checkVersionAtLeast(serverVersion, '0.29.0');
+        if (useGrants) {
+          return isFr ? 'Sans Tags (Grants)' : 'Tagless (Grants)';
+        }
+        return isFr ? 'Sans Tags (ACLs)' : 'Tagless (ACLs)';
     }
   }
 
@@ -66,6 +73,8 @@ class AclEngineBanner extends StatelessWidget {
         return Colors.blue;
       case AclEngineMode.grantsV29:
         return Colors.green;
+      case AclEngineMode.tagless:
+        return Colors.teal;
     }
   }
 
@@ -169,7 +178,9 @@ class AclEngineBanner extends StatelessWidget {
                   style: TextStyle(color: Colors.orange[800], fontSize: 12),
                 ),
               ),
-            if (untagged.isNotEmpty && !includeUntaggedNodes)
+            if (engineMode != AclEngineMode.tagless &&
+                untagged.isNotEmpty &&
+                !includeUntaggedNodes)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Row(

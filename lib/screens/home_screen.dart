@@ -92,9 +92,16 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!VersionInfo.checkVersionAtLeast(provider.serverVersion, '0.29.0')) {
       return;
     }
-    if (provider.aclEngineMode == AclEngineMode.grantsV29) return;
+    if (provider.aclEngineMode == AclEngineMode.grantsV29 ||
+        provider.aclEngineMode == AclEngineMode.tagless) {
+      return;
+    }
 
     try {
+      final hasExplicit = await provider.storageService
+          .hasExplicitAclEngineMode(serverId: serverId);
+      if (hasExplicit) return;
+
       final dismissed =
           await provider.storageService.isGrantsMigrationDismissed(serverId);
       final completed =

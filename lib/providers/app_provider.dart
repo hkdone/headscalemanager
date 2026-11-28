@@ -544,7 +544,10 @@ class AppProvider extends ChangeNotifier {
   Future<void> _maybeAutoEnableGrantsEngine() async {
     if (_activeServer == null) return;
     if (!VersionInfo.checkVersionAtLeast(serverVersion, '0.29.0')) return;
-    if (_aclEngineMode == AclEngineMode.grantsV29) return;
+    if (_aclEngineMode == AclEngineMode.grantsV29 ||
+        _aclEngineMode == AclEngineMode.tagless) {
+      return;
+    }
     if (await _storageService.hasExplicitAclEngineMode(
       serverId: _activeServer!.id,
     )) {

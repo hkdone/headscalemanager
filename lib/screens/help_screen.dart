@@ -395,16 +395,18 @@ routes:
                       '- **Legacy** : tags fusionnés (ancien format).\n'
                       '- **Standard** : tags séparés (Identity vs Capability).\n'
                       '- **Grants V29** : grants Headscale ≥ 0.29 avec routage **via** pour isoler les LAN identiques entre utilisateurs.\n'
+                      '- **Sans Tags (v2.6.0)** : architecture `group:<user>` + alias `hosts: host-<user>-<node>`, émet automatiquement **grants** (≥ 0.29) ou **acls** (< 0.29) et épure `tagOwners`.\n'
                       'Sélection par serveur dans Paramètres. L\'écran ACL affiche 4 onglets : **Grants | ACLs | SSH | JSON**.',
                       isSmall: true,
                     ),
                     const SizedBox(height: 12),
                     _buildBodyText(
-                        context, '**Outils ACL & Sécurité (v2.3–v2.5.2) :**',
+                        context, '**Outils ACL & Sécurité (v2.3–v2.6.0) :**',
                         isBold: true),
                     const SizedBox(height: 4),
                     _buildBodyText(
                       context,
+                      '- **Moteur Sans Tags & Constructeurs adaptés (v2.6.0) :** Le **Composeur de Grants** (routeurs sans tag directs, `group:`, `host-*`), la **Vue Puzzle** (briques `host-*` séparées de `VIA`, sortie `grants` en sans tag ≥ 0.29) et l\'onglet **SSH** (**Modèle Sans Tag `autogroup:self`**) fonctionnent nativement sans tags, avec garde-fou anti-élargissement `PolicyPreserver` sur les routeurs tiers.\n'
                       '- **Mode Hybride Zéro-Coupure (v2.5.1) :** Relie automatiquement les appareils sans tag (OIDC/Locaux) via `group:<user>`, génère les alias `hosts` (`host-<user>-<node>`), adapte le routage `via` vs direct et hybridise les règles inter-utilisateurs (**Paramètres → Inclure les nœuds sans tags**).\n'
                       '- **Centre d\'Assistance à la Bascule & Fin du Taggage Forcé (v2.5.2) :** Bascule guidée nœud par nœud (**Parcours A** Taggé → Sans Tag avec régénération ACL auto, **Parcours B** Sans Tag → Taggé 1-clic, **Parcours C** Serveur) accessible depuis **Paramètres**, **ACLs** et **Détails du Nœud**, avec conservation sans tag par défaut sur PreAuthKey, déplacements et approbations de routes.\n'
                       '- **Fusion non-destructive :** Préserve les blocs serveur (`ssh`, `tests`, `hosts`, `ipsets`, `derpMap`, `nodeAttrs`) et vos règles personnalisées/OIDC lors des régénérations.\n'

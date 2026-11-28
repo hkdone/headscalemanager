@@ -27,7 +27,10 @@ L'ordre ci-dessous classe les plans **du risque de casse en production le plus f
     │       Branche : feat/acl-09-b-stop-autotag-and-wizard (Risque 🟡 Faible à Moyen)
     ▼
 [Étape 4.C] Sous-Plan 09-C : 4ème Moteur "Sans Tags" (AclEngineMode.tagless) & Adaptation des Constructeurs Manuels
-            Branche : feat/acl-09-c-tagless-and-builders (Risque 🟡 Moyen)
+    │       Branche : feat/acl-09-c-tagless-and-builders (Risque 🟡 Moyen)
+    ▼
+[Étape 5] Plan 12 : Vue Graphique « Effet Wahou » (Focus, Drag & Drop, Filtres) & Onboarding Langue FR / EN
+            Branche : feat/graph-view-and-language-onboarding (Risque 🟢 Faible)
 ```
 
 > [!IMPORTANT]
@@ -42,13 +45,14 @@ L'ordre ci-dessous classe les plans **du risque de casse en production le plus f
 
 | Ordre | Plan / Sous-Plan | Version cible | Branche Git dédiée | Dépendances | Risque Prod | Statut |
 |---|---|---|---|---|---|---|
-| **1** | [Plan 10 — Cybersécurité & Résilience](file:///c:/Users/jeanv/Desktop/Projets/StudioProjects/headscaleManager/plan_action_10_v2.4.0_cybersecurite_et_resilience.md) | `2.2.0+157` | `sec/hardening-pin-network-sast` | Aucune | 🟢 Très Faible | ✅ Validé & Mergé |
-| **2** | [Plan 08 — Compatibilité & Non-Destructif](file:///c:/Users/jeanv/Desktop/Projets/StudioProjects/headscaleManager/plan_action_08_v2.2.0_compatibilite_et_securite_acl.md) | `2.3.0+158` | `fix/compat-non-destructive-acl` | Aucune | 🟡 Moyen | ✅ Validé & Mergé |
-| **3** | [Plan 11 — Diff, Simulateur, SSH & API](file:///c:/Users/jeanv/Desktop/Projets/StudioProjects/headscaleManager/plan_action_11_v2.5.0_simulateur_diff_ssh_et_api.md) | `2.4.0+161` | `feat/acl-simulator-diff-ssh-api` | Plan 08 | 🟢 Très Faible | ✅ Validé, Mergé & Publié |
-| **4.0** | [Sous-Plan 09-0 — Dépréciation $N-2$ & Diagnostic d'Alignement](file:///c:/Users/jeanv/Desktop/Projets/StudioProjects/headscaleManager/plan_action_09_0_deprecation_audit_et_alignement.md) | `2.5.0+165` | `feat/acl-09-0-deprecation-and-alignment` | Plan 11 | 🟢 Très Faible | ✅ Validé, Mergé & Test interne OK |
-| **4.A** | [Sous-Plan 09-A — Cœur Hybride & Résolution Simulateur/Graphe](file:///c:/Users/jeanv/Desktop/Projets/StudioProjects/headscaleManager/plan_action_09_A_coeur_hybride_et_groupes.md) | `2.5.1+166` | `feat/acl-09-a-hybrid-core` | Sous-Plan 09-0 | 🟢 Faible | ✅ Validé & Mergé |
-| **4.B** | [Sous-Plan 09-B — Stop Auto-Tagging & Centre de Bascule Guidée](file:///c:/Users/jeanv/Desktop/Projets/StudioProjects/headscaleManager/plan_action_09_B_arret_autotagging_et_assistant_bascule.md) | `2.5.2+169` | `feat/acl-09-b-stop-autotag-and-wizard` | Sous-Plan 09-A | 🟡 Faible-Moyen | ✅ Validé & Mergé *(Publication #1)* |
-| **4.C** | [Sous-Plan 09-C — Moteur `Sans Tags` & Constructeurs Manuels](file:///c:/Users/jeanv/Desktop/Projets/StudioProjects/headscaleManager/plan_action_09_C_moteur_tagless_et_constructeurs.md) | `2.6.0+170` | `feat/acl-09-c-tagless-and-builders` | Sous-Plan 09-B | 🟡 Moyen | ⬜ À faire *(Publication #2)* |
+| **1** | [Plan 10 — Cybersécurité & Résilience](file:///c:/Users/jeanv/Desktop/Projets/StudioProjects/headscaleManager/plans/plan_action_10_v2.4.0_cybersecurite_et_resilience.md) | `2.2.0+157` | `sec/hardening-pin-network-sast` | Aucune | 🟢 Très Faible | ✅ Validé & Mergé |
+| **2** | [Plan 08 — Compatibilité & Non-Destructif](file:///c:/Users/jeanv/Desktop/Projets/StudioProjects/headscaleManager/plans/plan_action_08_v2.2.0_compatibilite_et_securite_acl.md) | `2.3.0+158` | `fix/compat-non-destructive-acl` | Aucune | 🟡 Moyen | ✅ Validé & Mergé |
+| **3** | [Plan 11 — Diff, Simulateur, SSH & API](file:///c:/Users/jeanv/Desktop/Projets/StudioProjects/headscaleManager/plans/plan_action_11_v2.5.0_simulateur_diff_ssh_et_api.md) | `2.4.0+161` | `feat/acl-simulator-diff-ssh-api` | Plan 08 | 🟢 Très Faible | ✅ Validé, Mergé & Publié |
+| **4.0** | [Sous-Plan 09-0 — Dépréciation $N-2$ & Diagnostic d'Alignement](file:///c:/Users/jeanv/Desktop/Projets/StudioProjects/headscaleManager/plans/plan_action_09_0_deprecation_audit_et_alignement.md) | `2.5.0+165` | `feat/acl-09-0-deprecation-and-alignment` | Plan 11 | 🟢 Très Faible | ✅ Validé, Mergé & Test interne OK |
+| **4.A** | [Sous-Plan 09-A — Cœur Hybride & Résolution Simulateur/Graphe](file:///c:/Users/jeanv/Desktop/Projets/StudioProjects/headscaleManager/plans/plan_action_09_A_coeur_hybride_et_groupes.md) | `2.5.1+166` | `feat/acl-09-a-hybrid-core` | Sous-Plan 09-0 | 🟢 Faible | ✅ Validé & Mergé |
+| **4.B** | [Sous-Plan 09-B — Stop Auto-Tagging & Centre de Bascule Guidée](file:///c:/Users/jeanv/Desktop/Projets/StudioProjects/headscaleManager/plans/plan_action_09_B_arret_autotagging_et_assistant_bascule.md) | `2.5.2+169` | `feat/acl-09-b-stop-autotag-and-wizard` | Sous-Plan 09-A | 🟡 Faible-Moyen | ✅ Validé & Mergé *(Publication #1)* |
+| **4.C** | [Sous-Plan 09-C — Moteur `Sans Tags` & Constructeurs Manuels](file:///c:/Users/jeanv/Desktop/Projets/StudioProjects/headscaleManager/plans/plan_action_09_C_moteur_tagless_et_constructeurs.md) | `2.6.0+170` | `feat/acl-09-c-tagless-and-builders` | Sous-Plan 09-B | 🟡 Moyen | ✅ Validé & Mergé *(Publication #2)* |
+| **5** | [Plan 12 — Vue Graphique « Effet Wahou » & Onboarding Langue FR/EN](file:///c:/Users/jeanv/Desktop/Projets/StudioProjects/headscaleManager/plans/plan_action_12_v2.7.0_graphe_visuel_et_onboarding_langue.md) | `2.7.0` | `feat/graph-view-and-language-onboarding` | Sous-Plan 09-C | 🟢 Faible | ⬜ À faire |
 
 **Légende des statuts :** `⬜ À faire` • `🔄 En cours` • `🧪 En test interne` • `✅ Validé & Mergé` • `⏪ Rollback effectué`
 
@@ -89,14 +93,20 @@ L'ordre ci-dessous classe les plans **du risque de casse en production le plus f
 - [x] **Point de contrôle 4.B (Validation avant merge)** : `flutter analyze` (0 issue) ✅ • Tests unitaires (84/84) ✅ • Migration Flutter `3.50.0` (`material_ui`/`cupertino_ui`, Gradle `9.5.0`, AGP `9.1.1`, Kotlin `2.4.20`) ✅ • Tests réels sur appareil validés (Parcours A & B Taggé $\leftrightarrow$ Sans Tag avec l'assistant) ✅ • Documentation externe & interne (`README.md`, `README.En.md`, `HelpScreen`, `HelpScreenEn`, `WhatsNewData`) et montée en `2.5.2+169` pour Publication publique #1 ✅ • Mergé dans `master` (`2.5.2+169`) ✅
 
 ### Étape 4.C — Sous-Plan 09-C (`feat/acl-09-c-tagless-and-builders` → `2.6.0+170`)
-- [ ] **Lot 1 (`09-C.1`) — Moteur `Sans Tags` isolé & Sélecteur UI** : ajout de `AclEngineMode.tagless` + `TaglessAclGeneratorService` (`grants` sur $\ge 0.29$, `acls` sur $< 0.29$, `hosts`, tolérance hybride) sans toucher aux 3 moteurs existants + blocage de la popup/bascule auto `Grants V29` en mode `tagless` + UI `SettingsScreen`, `AclEngineBanner`, Parcours C et `AlignmentDiagnosticService`
-- [ ] **Lot 2 (`09-C.2`) — Adaptation des constructeurs manuels & `PolicyPreserver` sécurisé** :
+- [x] **Lot 1 (`09-C.1`) — Moteur `Sans Tags` isolé & Sélecteur UI** : ajout de `AclEngineMode.tagless` + `TaglessAclGeneratorService` (`grants` sur $\ge 0.29$, `acls` sur $< 0.29$, `hosts`, `tagOwners` épuré aux tags actifs, tolérance hybride) sans toucher aux 3 moteurs existants + blocage de la popup/bascule auto `Grants V29` et du dialogue tags en mode `tagless` + UI `SettingsScreen`, `AclEngineBanner`, Parcours C, `AlignmentDiagnosticService` et 7 tests unitaires des 8 architectures ✅
+- [x] **Lot 2 (`09-C.2`) — Adaptation des constructeurs manuels & `PolicyPreserver` sécurisé** ✅ :
   - Composeur & Éditeur de Grants (`group:<user>`, `host-<user>-<node>`, routeurs sans tags `direct:<nodeId>`, préservation `uniqueSrc`, masquage `GrantsMigrationBanner` en `tagless`)
   - Vue Puzzle (normalisation `group:`, briques `host-<user>-<node>`, séparation `router_*` vs `host_*`, `isGrant: useGrants`, `emitGrants` en `tagless` $\ge 0.29$)
-  - Règles Spécifiques / Exceptions (`nodeBelongsToUser` + alias `host-`)
-  - Onglet Tailscale SSH (modèle rapide 1-clic `autogroup:member` $\rightarrow$ `autogroup:self`)
+  - Règles Spécifiques / Exceptions (`findOwnerUser` / `nodeBelongsToUser`)
+  - Onglet Tailscale SSH (modèle rapide 1-clic `autogroup:member` $\rightarrow$ `autogroup:self` + sélection `group:<user>` en `dst`)
   - `PolicyPreserver` sécurisé : hybridation avant `_hasValidRuleReferences`, remplacement tags morts (`0` nœud tagué), bascule auto routeur tiers passé sans tag avec **garde-fou anti-élargissement en cas de conflit multi-Exit-Node / multi-LAN CIDR**, et **filtre anti-doublon inter-moteurs strictement borné** (préservation 100 % des règles avec ports/protocoles/IPs ou inter-utilisateurs)
-- [ ] **Point de contrôle 4.C (Validation avant Publication publique #2)** : `flutter analyze` (0 issue) • Tests unitaires `tagless_acl_generator_test.dart` (8 architectures vérifiées par `AclParserService`) • Tests réels non destructifs sur appareil (non-régression `Grants V29`, Diff à blanc `Sans Tags`, Composeur, Puzzle et SSH)
+  - 7 tests unitaires dédiés dans `test/services/acl/tagless_builders_and_preserver_test.dart` (`flutter analyze` 0 issue, 100 % tests passés) ✅
+- [x] **Point de contrôle 4.C (Validation avant Publication publique #2)** : `flutter analyze` (0 issue) ✅ • Tests unitaires (98/98, dont `tagless_acl_generator_test.dart` et `tagless_builders_and_preserver_test.dart`) ✅ • Tests réels validés sur appareil (génération auto, alignement & Composeur de Grants) ✅ • Classement `plans/` + docs `2.6.0` ✅ • Mergé dans `master` ✅
+
+### Étape 5 — Plan 12 (`feat/graph-view-and-language-onboarding` → `2.7.0`)
+- [ ] **12.1 — Onboarding Langue FR / EN au premier lancement** : `LanguageOnboardingScreen` bilingue simultané avant `SettingsScreen` lorsque aucun serveur n'est configuré (`!hasServers && !hasSelectedLanguage`), pré-détection locale système dans `AppProvider` + persistance `StorageService` (sans impact sur les appareils déjà configurés)
+- [ ] **12.2 — Refonte « Effet Wahou » Vue Graphique ACL (`AclGraphWidget`)** : séparation layout/rendu (`CustomPainter` fibres animées conservées), regroupement des `Shared Peer` sous la machine cible avec badge compteur, étagement vertical + couloirs anti-chevauchement, Drag & Drop manuel des icônes du bas persisté par serveur (+ bouton *Réaligner auto*), mode **Projecteur / Focus** au tap et filtres rapides discrets (`Tout`, `Exit`, `LAN`, `Peers`, `Taildrive`, `En ligne`)
+- [ ] **Point de contrôle 5 (Validation avant merge)** : `flutter analyze` (0 issue) • Tests unitaires/widget (onboarding langue + persistance positions + regroupement/focus) • Validation visuelle sur appareil & mise à jour documentation `2.7.0`
 
 ---
 
@@ -113,6 +123,7 @@ L'ordre ci-dessous classe les plans **du risque de casse en production le plus f
 | 2026-11-17 | Étape 4.A — Sous-Plan 09-A | `feat/acl-09-a-hybrid-core` | Correctif préservation globale `grants`/`acls` dans `PolicyPreserver` (`EditTagsDialog` & co.), union hybride `[...tags, group]` dans `GrantsV29` & `Standard`, `autoApprovers` + `hosts` gérés (`host-*`), résolution `hosts`/`user@`/OIDC/`autogroup:member` dans `AclParserService`, hybridation automatique des règles inter-utilisateurs existantes et options `group:`/`host-` dans `GrantComposerService`. `flutter analyze` (0 issue), 79/79 tests passés, test réel validé (`dkdone` sans tag sous `ely@synology.me`). Mergé dans `master` (`2.5.1+166`). |
 | 2026-11-18 | Étape 4.B — Sous-Plan 09-B | `feat/acl-09-b-stop-autotag-and-wizard` | Arrêt de l'auto-tagging forcé, `showTaglessRouteChoiceDialog`, Centre d'Assistance `AclMigrationCenterScreen` (Parcours A/B/C avec régénération ACL auto en fin de Parcours A et en Parcours B), migration Flutter `3.50.0` (`material_ui`/`cupertino_ui`, Gradle `9.5.0`, AGP `9.1.1`, Kotlin `2.4.20`). `flutter analyze` (0 issue), 84/84 tests passés, `.aab` `2.5.2+168` généré et testé sur appareil (Parcours A & B validés). Mergé dans `master` (`2.5.2+168`). |
 | 2026-11-18 | Préparation Publication #1 (`2.5.2+169`) | `master` | Mise à jour documentaire complète (`README.md`, `README.En.md`, `help_screen.dart`, `help_screen_en.dart`, `whats_new_data.dart`), consolidation et découpage sécurisé en 2 lots du Plan `09-C` (`2.6.0+170`), passage en `2.5.2+169` prêt pour build et publication publique #1. |
+| 2026-11-28 | Étape 4.C — Sous-Plan 09-C | `feat/acl-09-c-tagless-and-builders` | Moteur `AclEngineMode.tagless` (`TaglessAclGeneratorService`) + adaptation Composeur/Éditeur de Grants, Vue Puzzle (`host-*` + `grants`), onglet SSH (`autogroup:self`), garde-fou anti-élargissement `PolicyPreserver`, classement des plans dans `plans/`, création du Plan 12 & mise à jour docs `2.6.0`. `flutter analyze` (0 issue), 98/98 tests passés, tests réels validés. Mergé dans `master`. |
 
 ---
 

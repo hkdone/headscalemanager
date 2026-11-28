@@ -4,6 +4,7 @@ import 'package:headscalemanager/models/taildrive_share.dart';
 import 'package:headscalemanager/models/user.dart';
 import 'package:headscalemanager/models/version_info.dart';
 import 'package:headscalemanager/services/acl/grants_v29_generator.dart';
+import 'package:headscalemanager/services/acl/tagless_acl_generator.dart';
 import 'package:headscalemanager/services/new_acl_generator_service.dart';
 import 'package:headscalemanager/services/standard_acl_generator_service.dart';
 
@@ -13,6 +14,8 @@ class AclPolicyOrchestrator {
   final StandardAclGeneratorService _standardEngine =
       StandardAclGeneratorService();
   final GrantsV29GeneratorService _grantsV29Engine = GrantsV29GeneratorService();
+  final TaglessAclGeneratorService _taglessEngine =
+      TaglessAclGeneratorService();
 
   Map<String, dynamic> generatePolicy({
     required AclEngineMode engineMode,
@@ -60,6 +63,15 @@ class AclPolicyOrchestrator {
           temporaryRules: temporaryRules,
           taildriveShares: taildriveShares,
           serverVersion: serverVersion,
+        );
+      case AclEngineMode.tagless:
+        return _taglessEngine.generatePolicy(
+          users: users,
+          nodes: nodes,
+          temporaryRules: temporaryRules,
+          taildriveShares: taildriveShares,
+          serverVersion: serverVersion,
+          includeUntaggedNodes: includeUntaggedNodes,
         );
     }
   }
